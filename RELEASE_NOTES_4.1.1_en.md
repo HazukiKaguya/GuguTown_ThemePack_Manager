@@ -16,7 +16,7 @@ Try the [Clock example](examples/GuguTownClock.js) to add a clock to your settin
 
 - Toggle a script to enable or disable it. Select its name to inspect the code or uninstall it. To replace a script, import the new version with the same name and namespace and confirm the change. Plain JS files without a userscript header are identified by filename.
 - The browser stores the reviewed code in IndexedDB and loads that copy on subsequent visits. Updates are manual. Clearing the theme cache leaves scripts in place. Uninstalling a script preserves data the script created.
-- If a script disrupts the page, append `#gtp-safe` to the game URL and reload. Disable or uninstall the affected script under **Scripts**, remove the fragment and reload again. This pauses only scripts loaded by the manager. Disable standalone scripts in the extension that runs them.
+- If a script disrupts the page, append `#gtp-safe` to the game URL and reload. Disable or uninstall the affected script under **Scripts**, remove the fragment and reload again. This pauses scripts loaded by the manager and also pauses Account Checklist 1.0.2 when installed separately. Disable other standalone scripts in the extension that runs them.
 
 ## Scope and compatibility
 
