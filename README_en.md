@@ -3,9 +3,13 @@ English | [Chinese](README.md)
 WebGame GuguTown ThemePack Manager.   
 
 ## Install  
+[Install or update the userscript from GitHub](https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager/raw/main/GuguTown_ThemePack_Manager.user.js) |
 [GreasyFork](https://greasyfork.org/scripts/450204)  
 
+To try the optional 3D Kanban demo, import [BA_v0.1.0.GuThemePack](BA_v0.1.0.GuThemePack) under **ThemePack Manager → Theme packs → Install theme**.
+
 ## ThemePack Dev Docs
+[Theme pack development guide](ThemePack_Development_Guide.md) | [Settings app API](Settings_App_API.md) |
 [English Docs](ThemePack_Dev_README.md) 
 
 ## Sponsor    
@@ -18,6 +22,8 @@ If you like this plugin, you can click the below Vultr links and use it.
 ![image](https://user-images.githubusercontent.com/35645329/188587101-412da1d5-847f-487d-8432-b47612ec6083.png)![image](https://user-images.githubusercontent.com/35645329/188587287-845ee909-c236-4b7a-9331-15e63a15160d.png)
 
 ## Changelogs
+**4.1.0** fixes missing opponent portraits in some battles and restores your deployed character when you leave a card preview. Settings save immediately, and the page reloads at most once when you close settings. You can now use two panes in landscape mode and choose how many equipment icons appear per row on mobile. This version also adds 3D Kanban support, improves dark mode, and preloads assets in batches. [Full release notes](RELEASE_NOTES_4.1.0_en.md)
+
 4.0.3 Fixed incorrect asset paths in Ming's test theme; added theme package preloading;   
 4.0.2 Decoupled Spine dashboard methods to use an external JS API, Preparatory update for more dashboard types, no behavioral change;   
 4.0.1 Adapted to Gugu Town update (added equipment and char replacement);   

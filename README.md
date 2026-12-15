@@ -3,9 +3,13 @@
 气人页游咕咕镇的主题包管理器插件  
 
 ## 安装  
+[从 GitHub 安装或更新脚本](https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager/raw/main/GuguTown_ThemePack_Manager.user.js) |
 [GreasyFork](https://greasyfork.org/scripts/450204)  
 
+如需体验 3D 看板，请在「主题包管理器 → 主题包 → 安装主题包」中导入示例 [BA_v0.1.0.GuThemePack](BA_v0.1.0.GuThemePack)。
+
 ## 主题包开发文档
+[主题包开发指南](ThemePack_Development_Guide.md) | [设置应用 API](Settings_App_API.md) |
 [中文文档](ThemePack_Dev_README_zh.md)
 
 ## 赞助    
@@ -18,6 +22,8 @@
 ![image](https://user-images.githubusercontent.com/35645329/188587836-b063a430-8b91-466f-829b-ab14457efd49.png)![image](https://user-images.githubusercontent.com/35645329/188587776-dc0ff056-704b-48f1-b803-8c32ffb478f7.png)
 
 ## 更新记录
+**4.1.0** 修复部分对局中对手立绘不显示、离开角色详情页后看板仍停留在预览角色的问题。设置改动立即保存，关闭设置时最多刷新一次。新增横屏双栏设置、移动端每行装备数量调整和 3D 看板支持，优化夜间模式与素材分批预加载。[完整更新说明](RELEASE_NOTES_4.1.0.md)
+
 4.0.3 修复冥的主题资源路径错误的问题，增加了主题包资源预加载功能；   
 4.0.2 Spine看板解耦合，改成调用外部js的api，是为更新更多看板类型做准备的前置更新，表现上不应有变化；   
 4.0.1 适配咕咕镇的更新内容（增加装备 折光戒指、凶神耳环 替换，增加角色 绮 替换）；   

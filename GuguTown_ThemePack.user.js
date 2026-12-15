@@ -4,9 +4,9 @@
 // @name:zh-TW  咕咕鎮主題包管理器
 // @name:ja     咕咕镇テーマパックマネージャー
 // @namespace   https://github.com/HazukiKaguya/GuguTown_ThemePack
-// @homepage    https://github.com/HazukiKaguya/GuguTown_ThemePack
-// @version     4.0.3
-// @description WebGame GuguTown ThemePack Mannager.
+// @homepage    https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager
+// @version     4.1.0
+// @description WebGame GuguTown ThemePack Manager.
 // @description:zh-CN 气人页游 咕咕镇 主题包管理器。
 // @description:zh-TW 氣人頁遊 咕咕鎮 主題包管理器。
 // @description:ja オンラインゲーム 咕咕镇 テーマパック マネージャー。
@@ -33,11 +33,12 @@ if (window.location.pathname.indexOf('php') == -1 && window.location.pathname !=
   插件基础资产
   Basic Assets
 */
-let PluginVersion = '4.0.3', timeCheck = new Date().getTime(), LAConf, User;
+let PluginVersion = '4.1.0', timeCheck = new Date().getTime(), LAConf, User;
 const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
     defConf = {
         "ThemePack": "testmain001",
         "IconSize": "50",
+        "IconColumns": "5",
         "KanbanSize": "100",
         "OldName": "checked",
         "ThemeName": "checked",
@@ -56,6 +57,7 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
         "NowCard": "舞",
         "NowEquip": 0
     },
+    maxIconColumns = 10,
     langConf = {
         "language": "sc",
         "sc": {
@@ -78,32 +80,59 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
     lang = {
         "sc": {
             "menu": {
-                "Title": "主题包管理器设置",
-                "Theme": "选择要使用的主题包",
+                "Settings": "设置",
+                "Back": "返回",
+                "Close": "关闭",
+                "Help": "帮助",
+                "Home": "主屏幕",
+                "Manager": "主题包管理器",
+                "ArtGroup": "立绘",
+                "VoiceGroup": "语音",
+                "LanguageGroup": "语言",
+                "About": "关于",
+                "Author": "作者",
+                "VoiceUnavailable": "当前主题没有提供语音。",
+                "AppError": "无法打开此插件的设置。",
+                "ActionError": "操作失败，请重试。",
+                "KanbanGroup": "看板娘",
+                "NamesGroup": "名称",
+                "DisplayGroup": "显示",
+                "CacheGroup": "素材与缓存",
+                "Title": "主题包",
+                "Theme": "当前主题",
+                "ChooseTheme": "选择主题",
+                "SelectedTheme": "已选主题",
+                "ReloadOnClose": "已保存，关闭设置后将刷新页面。",
+                "StandardThemes": "内置主题",
+                "CardStats": "角色属性",
                 "Themes": {
                     "Classic": "经典",
                     "Original": "原生",
                     "testmain001": "测试"
                 },
                 "OldName": "使用旧版装备名",
-                "ThemeName": "使用主题装备/物品名称",
+                "ThemeName": "使用主题装备和物品名",
                 "CharName": "使用主题角色名",
-                "OriName": "标注原始装备名(使用主题名称时)",
+                "OriName": "同时显示原始装备名",
                 "CharFGCG": "角色立绘",
                 "DetailCG": "角色详情页显示CG",
-                "Kanban": "看板娘",
-                "ForceEquippedKanban": "强制上阵角色为看板娘",
-                "AIKanban": "总使用图片看板娘",
+                "Kanban": "显示看板娘",
+                "ForceEquippedKanban": "固定为上阵角色",
+                "AIKanban": "优先使用图片看板娘",
                 "Voice": "主题语音",
-                "IconSize": "仓库装备图标大小设置",
-                "KanbanSize": "看板娘大小设置",
-                "AutoNight": "自动夜间模式",
+                "IconSize": "装备图标大小",
+                "EquipmentIcons": "装备图标",
+                "IconColumns": "每行显示数量",
+                "FewerIcons": "减少每行的装备图标",
+                "MoreIcons": "增加每行的装备图标",
+                "KanbanSize": "看板娘大小",
+                "AutoNight": "跟随系统外观",
                 "NightMode": "夜间模式",
                 "FollowBrowser": "跟随系统夜间模式",
-                "MobileLayout": "移动视图样式",
-                "UsrInstall": "上传自定义主题安装文件",
-                "UsrUninstall": "卸载已安装的自定义主题",
-                "MoreThemes": "下面是自定义主题",
+                "MobileLayout": "移动端布局",
+                "UsrInstall": "安装主题包",
+                "UsrUninstall": "卸载主题包",
+                "MoreThemes": "自定义主题",
                 "NoCustom": "暂无已安装的自定义主题",
                 "NotSelected": "未选择项目",
                 "InstallBtn": "安装"
@@ -125,14 +154,16 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "cacheEntries": "本地缓存 {n} 项 / {size} MB（{themes}）",
                 "cacheStorage": "　站点存储 {used}",
                 "preloadProgress": "{n}/{total}",
-                "preloadDone": "资源预加载完成 {ok}/{total}（可读取 {read}, 仅暖磁盘缓存 {warm}{fail}{miss}{skip}, {secs}s）",
-                "preloadFailPart": ", 暖缓存失败 {n}",
+                "preloadDone": "资源预加载完成 {ok}/{total}（可读取 {read}, 浏览器预热 {warm}{fail}{miss}{skip}, {secs}s）",
+                "preloadFailPart": ", 失败 {n}",
                 "preloadMissPart": ", 缺失 {n}",
                 "preloadSkipPart": ", 跳过 {n}",
-                "preloadWarmNote": "另有 {warm} 个资源只进了浏览器磁盘缓存（这类资源服务器不返回 CORS 头，脚本读不到内容，因此存不进本地库）。它们不显示在上面的「本地缓存」统计里，但在 Network 面板里会显示 (disk cache)。",
-                "preloadWarmFail": "有 {fail} 个资源暖缓存失败（连接被重置）。下次预加载会自然重试。",
+                "preloadWarmNote": "{warm} 项仅尝试浏览器缓存，无法确认是否已写入磁盘。",
+                "preloadWarmFail": "有 {fail} 个资源预加载失败，下次预加载会自动重试。",
                 "preloadErrors": "前几个有问题的资源：",
                 "preloadCacheWrite": "本地缓存 写入 {stored}/{tried}（写失败 {putFailed}）",
+                "preloadModelCache": "已在本地缓存 3D 素材 {stored}/{total} 项。",
+                "preloadLocal": "IndexedDB 已保存 {stored} 项（复用 {hits} 项），未写入 {unsaved} 项。",
                 "preloadCacheOff": "  [!] 缓存已关闭：{reason}",
                 "preloadCacheLastErr": "  最后错误：{err}",
                 "preloadNoScope": "没有缓存作用域（主题缺 INF.UID？），只暖了 HTTP 缓存。",
@@ -143,11 +174,11 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "preloadNothing": "这个主题没有可预加载的资源。",
                 "preloadMissing": "有 {n} 个资源服务器上确实没有（主题包声明了但没上传）。",
                 "preloadSkipped": "跳过 {n} 个主题未提供的可选资源（装备图标档位等）。",
-                "preloadStorageLine": "站点存储用量 {used}（本地库只存能读到的资源；配额远未用满，进不去的原因是 CORS 不是空间）",
+                "preloadStorageLine": "站点存储用量 {used}",
                 "cacheCleared": "已清除本地资源缓存 {n} 项{which}",
                 "cacheClearedTheme": "（主题 {uid}）",
                 "cacheClearedAll": "（全部主题）",
-                "preloadNote": "首次预加载会把当前主题的全部素材抓进浏览器缓存，JS能读到的素材同时存进本地库（清缓存按钮只清这部分）。"
+                "preloadNote": "分批预加载并复用已保存的素材。无法读取的跨域素材只尝试浏览器缓存。"
 
             },
             "errors": {
@@ -273,32 +304,59 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
         },
         "tc": {
             "menu": {
-                "Title": "主題包管理器設定",
-                "Theme": "選定要使用的主題包",
+                "Settings": "設定",
+                "Back": "返回",
+                "Close": "關閉",
+                "Help": "說明",
+                "Home": "主畫面",
+                "Manager": "主題包管理器",
+                "ArtGroup": "立繪",
+                "VoiceGroup": "語音",
+                "LanguageGroup": "語言",
+                "About": "關於",
+                "Author": "作者",
+                "VoiceUnavailable": "目前的主題沒有提供語音。",
+                "AppError": "無法打開此外掛的設定。",
+                "ActionError": "操作失敗，請重試。",
+                "KanbanGroup": "看板娘",
+                "NamesGroup": "名稱",
+                "DisplayGroup": "顯示",
+                "CacheGroup": "素材與快取",
+                "Title": "主題包",
+                "Theme": "目前主題",
+                "ChooseTheme": "選擇主題",
+                "SelectedTheme": "已選主題",
+                "ReloadOnClose": "已儲存，關閉設定後將重新載入頁面。",
+                "StandardThemes": "內建主題",
+                "CardStats": "角色屬性",
                 "Themes": {
                     "Classic": "經典",
                     "Original": "原生",
                     "testmain001": "測試"
                 },
                 "OldName": "使用舊版裝備名",
-                "ThemeName": "使用主題裝備/物品名稱",
-                "OriName": "標註原裝備名(使用主題名稱時)",
+                "ThemeName": "使用主題裝備和物品名",
+                "OriName": "同時顯示原始裝備名",
                 "CharName": "使用主題角色名",
                 "CharFGCG": "角色立繪",
                 "DetailCG": "角色詳情頁顯示CG",
-                "Kanban": "看板娘",
-                "ForceEquippedKanban": "強制上陣角色為看板娘",
-                "AIKanban": "總使用圖片看板娘",
+                "Kanban": "顯示看板娘",
+                "ForceEquippedKanban": "固定為上陣角色",
+                "AIKanban": "優先使用圖片看板娘",
                 "Voice": "主題語音",
-                "IconSize": "倉庫裝備圖標大小設定",
-                "KanbanSize": "看板娘大小設定",
-                "AutoNight": "自動夜間模式",
+                "IconSize": "裝備圖示大小",
+                "EquipmentIcons": "裝備圖示",
+                "IconColumns": "每行顯示數量",
+                "FewerIcons": "減少每行的裝備圖示",
+                "MoreIcons": "增加每行的裝備圖示",
+                "KanbanSize": "看板娘大小",
+                "AutoNight": "跟隨系統外觀",
                 "NightMode": "夜間模式",
                 "FollowBrowser": "跟隨系統夜間模式",
-                "MobileLayout": "移動檢視樣式",
-                "UsrInstall": "上傳自定義主題安裝包",
-                "UsrUninstall": "卸載已安裝的自定義主題",
-                "MoreThemes": "下方是自定義主題",
+                "MobileLayout": "行動版面配置",
+                "UsrInstall": "安裝主題包",
+                "UsrUninstall": "解除安裝主題包",
+                "MoreThemes": "自訂主題",
                 "NoCustom": "暫無已安裝的自定義主題",
                 "NotSelected": "未選擇項目",
                 "InstallBtn": "安裝"
@@ -319,14 +377,16 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "cacheEntries": "本地快取 {n} 項 / {size} MB（{themes}）",
                 "cacheStorage": "　站點儲存 {used}",
                 "preloadProgress": "{n}/{total}",
-                "preloadDone": "資源預載完成 {ok}/{total}（可讀取 {read}, 僅暖磁碟快取 {warm}{fail}{miss}{skip}, {secs}s）",
-                "preloadFailPart": ", 暖快取失敗 {n}",
+                "preloadDone": "資源預載完成 {ok}/{total}（可讀取 {read}, 瀏覽器預載 {warm}{fail}{miss}{skip}, {secs}s）",
+                "preloadFailPart": ", 失敗 {n}",
                 "preloadMissPart": ", 缺失 {n}",
                 "preloadSkipPart": ", 跳過 {n}",
-                "preloadWarmNote": "另有 {warm} 個資源只進了瀏覽器磁碟快取（這類資源伺服器不返回 CORS 標頭，腳本讀不到內容，因此存不進本地快取）。它們不顯示在上面的「本地快取」統計裡，但在 Network 面板裡會顯示 (disk cache)。",
-                "preloadWarmFail": "有 {fail} 個資源暖快取失敗（連線被重置）。下次預載會自然重試。",
+                "preloadWarmNote": "{warm} 項僅嘗試瀏覽器快取，無法確認是否已寫入磁碟。",
+                "preloadWarmFail": "有 {fail} 個資源預載失敗，下次預載會自動重試。",
                 "preloadErrors": "前幾個有問題的資源：",
                 "preloadCacheWrite": "本地快取 寫入 {stored}/{tried}（寫入失敗 {putFailed}）",
+                "preloadModelCache": "已在本機快取 3D 素材 {stored}/{total} 項。",
+                "preloadLocal": "IndexedDB 已儲存 {stored} 項（重用 {hits} 項），未寫入 {unsaved} 項。",
                 "preloadCacheOff": "  [!] 快取已關閉：{reason}",
                 "preloadCacheLastErr": "  最後錯誤：{err}",
                 "preloadNoScope": "沒有快取作用域（主題缺 INF.UID？），只暖了 HTTP 快取。",
@@ -337,11 +397,11 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "preloadNothing": "這個主題沒有可預載的資源。",
                 "preloadMissing": "有 {n} 個資源伺服器上確實沒有（主題包宣告了但沒上傳）。",
                 "preloadSkipped": "跳過 {n} 個主題未提供的可選資源（裝備圖示檔位等）。",
-                "preloadStorageLine": "站點儲存用量 {used}（本地快取只存能讀到的資源；配額遠未用滿，進不去的原因是 CORS 不是空間）",
+                "preloadStorageLine": "網站儲存空間用量 {used}",
                 "cacheCleared": "已清除本地資源快取 {n} 項{which}",
                 "cacheClearedTheme": "（主題 {uid}）",
                 "cacheClearedAll": "（全部主題）",
-                "preloadNote": "首次預載會把當前主題的全部素材抓進瀏覽器快取，JS能讀到的素材同時存進本地快取（清快取按鈕只清這部分）。"
+                "preloadNote": "分批預載並重用已儲存的素材。無法讀取的跨網域素材只嘗試瀏覽器快取。"
 
             },
             "errors": {
@@ -467,32 +527,59 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
         },
         "ja": {
             "menu": {
-                "Title": "テーマパックマネージャー設定",
-                "Theme": "テーマパックを切り替",
+                "Settings": "設定",
+                "Back": "戻る",
+                "Close": "閉じる",
+                "Help": "ヘルプ",
+                "Home": "ホーム",
+                "Manager": "テーマパックマネージャー",
+                "ArtGroup": "立ち絵",
+                "VoiceGroup": "ボイス",
+                "LanguageGroup": "言語",
+                "About": "情報",
+                "Author": "作者",
+                "VoiceUnavailable": "このテーマにはボイスが含まれていません。",
+                "AppError": "このプラグインの設定を開けませんでした。",
+                "ActionError": "操作に失敗しました。もう一度お試しください。",
+                "KanbanGroup": "看板娘",
+                "NamesGroup": "名称",
+                "DisplayGroup": "画面表示",
+                "CacheGroup": "素材とキャッシュ",
+                "Title": "テーマパック",
+                "Theme": "使用中のテーマ",
+                "ChooseTheme": "テーマを選択",
+                "SelectedTheme": "選択したテーマ",
+                "ReloadOnClose": "保存しました。設定を閉じると再読み込みします。",
+                "StandardThemes": "標準テーマ",
+                "CardStats": "キャラクターの能力値",
                 "Themes": {
-                    "Classic": "典型",
-                    "Original": "ネイティブ",
+                    "Classic": "クラシック",
+                    "Original": "オリジナル",
                     "testmain001": "テスト"
                 },
-                "OldName": "旧装備名",
-                "ThemeName": "テーマ装備/アイテム名",
-                "OriName": "元装備名表示(テーマ名時)",
-                "CharName": "テーマ人名",
-                "CharFGCG": "立ち絵",
+                "OldName": "旧装備名を使う",
+                "ThemeName": "テーマの装備・アイテム名",
+                "OriName": "元の装備名も表示",
+                "CharName": "テーマのキャラクター名",
+                "CharFGCG": "キャラクターの立ち絵",
                 "DetailCG": "詳細画面でCGを表示",
-                "Kanban": "看板娘",
-                "ForceEquippedKanban": "出撃中キャラを看板娘に固定",
-                "AIKanban": "いつも画像看板娘使用",
-                "Voice": "ボイス",
-                "IconSize": "アイコン大小設定",
-                "KanbanSize": "看板娘大小設定",
-                "AutoNight": "自動ナイトモード",
-                "NightMode": "ナイトモード",
+                "Kanban": "看板娘を表示",
+                "ForceEquippedKanban": "出撃中のキャラに固定",
+                "AIKanban": "画像の看板娘を優先",
+                "Voice": "キャラクターボイス",
+                "IconSize": "装備アイコンのサイズ",
+                "EquipmentIcons": "装備アイコン",
+                "IconColumns": "1行あたりの表示個数",
+                "FewerIcons": "1行の装備アイコンを減らす",
+                "MoreIcons": "1行の装備アイコンを増やす",
+                "KanbanSize": "看板娘のサイズ",
+                "AutoNight": "システムの外観に合わせる",
+                "NightMode": "ダークモード",
                 "FollowBrowser": "システム設定に従う",
-                "MobileLayout": "モバイル表示スタイル",
-                "UsrInstall": "カスタムテーマファイルをインストール",
-                "UsrUninstall": "カスタムテーマのアンインストール",
-                "MoreThemes": "次はカスタムテーマです",
+                "MobileLayout": "モバイルレイアウト",
+                "UsrInstall": "テーマを追加",
+                "UsrUninstall": "テーマを削除",
+                "MoreThemes": "カスタムテーマ",
                 "NoCustom": "インストール済みのカスタムテーマはありません",
                 "NotSelected": "選択されていません",
                 "InstallBtn": "インストール"
@@ -513,14 +600,16 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "cacheEntries": "ローカルキャッシュ {n} 件 / {size} MB（{themes}）",
                 "cacheStorage": "　サイトストレージ {used}",
                 "preloadProgress": "{n}/{total}",
-                "preloadDone": "アセットの先読み完了 {ok}/{total}（読み取り {read}, ディスクキャッシュのみ {warm}{fail}{miss}{skip}, {secs}秒）",
-                "preloadFailPart": ", キャッシュ失敗 {n}",
+                "preloadDone": "アセットの先読み完了 {ok}/{total}（読み取り {read}, ブラウザ先読み {warm}{fail}{miss}{skip}, {secs}秒）",
+                "preloadFailPart": ", 失敗 {n} 件",
                 "preloadMissPart": ", 欠落 {n}",
                 "preloadSkipPart": ", スキップ {n}",
-                "preloadWarmNote": "別に {warm} 件のアセットはブラウザのディスクキャッシュにのみ格納されました（これらのサーバーは CORS ヘッダーを返さないため、スクリプトは内容を読めず、ローカルキャッシュには保存できません）。上記の「ローカルキャッシュ」統計には表示されませんが、Network パネルでは (disk cache) と表示されます。",
-                "preloadWarmFail": "{fail} 件のキャッシュに失敗しました（接続がリセットされました）。次回の先読みで自動的に再試行されます。",
+                "preloadWarmNote": "{warm} 件はブラウザに先読みを依頼しました。ディスクへの保存は確認できません。",
+                "preloadWarmFail": "{fail} 件の先読みに失敗しました。次回の先読み時に再試行します。",
                 "preloadErrors": "問題のあるアセット（先頭のみ）：",
                 "preloadCacheWrite": "ローカルキャッシュ 書き込み {stored}/{tried}（失敗 {putFailed}）",
+                "preloadModelCache": "3D 素材のローカル保存済み件数 {stored}/{total} 件",
+                "preloadLocal": "IndexedDB 保存済み {stored} 件（再利用 {hits} 件）、未保存 {unsaved} 件。",
                 "preloadCacheOff": "  [!] キャッシュは無効です：{reason}",
                 "preloadCacheLastErr": "  最後のエラー：{err}",
                 "preloadNoScope": "キャッシュスコープがありません（テーマに INF.UID がない？）。HTTP キャッシュのみ温めました。",
@@ -531,11 +620,11 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "preloadNothing": "このテーマに先読みできるアセットはありません。",
                 "preloadMissing": "{n} 件のアセットがサーバー上に存在しません（テーマが宣言しているが未アップロード）。",
                 "preloadSkipped": "テーマが提供していない任意アセットを {n} 件スキップしました（装備アイコンの段階など）。",
-                "preloadStorageLine": "サイトストレージ使用量 {used}（ローカルキャッシュは読めたアセットのみ保存します。配当は十分に余っており、入らない原因は CORS であって容量ではありません）",
+                "preloadStorageLine": "サイトのストレージ使用量 {used}",
                 "cacheCleared": "ローカルアセットキャッシュを {n} 件削除しました{which}",
                 "cacheClearedTheme": "（テーマ {uid}）",
                 "cacheClearedAll": "（すべてのテーマ）",
-                "preloadNote": "初回の先読みで現在のテーマの全アセットをブラウザのキャッシュに取り込みます,JSに読み取れたアセットはローカルキャッシュにも保存されます（キャッシュ削除ボタンはこちらだけを消します）。"
+                "preloadNote": "素材を分割して先読みし、保存済みのものは再利用します。読み取りが制限された素材はブラウザのキャッシュを使います。"
 
             },
             "errors": {
@@ -662,32 +751,59 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
         },
         "en": {
             "menu": {
-                "Title": "ThemePack Manager Setting",
-                "Theme": "Select ThemePack",
+                "Settings": "Settings",
+                "Back": "Back",
+                "Close": "Close",
+                "Help": "Help",
+                "Home": "Home",
+                "Manager": "ThemePack Manager",
+                "ArtGroup": "Artwork",
+                "VoiceGroup": "Voice",
+                "LanguageGroup": "Language",
+                "About": "About",
+                "Author": "Author",
+                "VoiceUnavailable": "This theme has no voice clips.",
+                "AppError": "This plugin’s settings could not be opened.",
+                "ActionError": "The action failed. Please try again.",
+                "KanbanGroup": "Kanban",
+                "NamesGroup": "Names",
+                "DisplayGroup": "Display",
+                "CacheGroup": "Assets & cache",
+                "Title": "Theme packs",
+                "Theme": "Current theme",
+                "ChooseTheme": "Choose theme",
+                "SelectedTheme": "Selected theme",
+                "ReloadOnClose": "Saved. The page will reload when you close settings.",
+                "StandardThemes": "Built-in themes",
+                "CardStats": "Character stats",
                 "Themes": {
                     "Classic": "Classic",
                     "Original": "Original",
                     "testmain001": "Test"
                 },
-                "OldName": "Old NickNames",
-                "ThemeName": "Theme Equip/Item Names",
-                "OriName": "Mark OriNames (ThemeName On)",
-                "CharName": "Theme Character Names",
-                "CharFGCG": "FG/CG Images",
+                "OldName": "Use legacy equipment names",
+                "ThemeName": "Theme equipment and item names",
+                "OriName": "Also show original equipment names",
+                "CharName": "Theme character names",
+                "CharFGCG": "Character artwork",
                 "DetailCG": "Show CG on the card detail page",
-                "Kanban": "Kanban Musume",
-                "ForceEquippedKanban": "Force deployed card as Kanban",
-                "AIKanban": "Always use IMG Kanban",
-                "Voice": "Theme Voice",
-                "IconSize": "Set Icon Size",
-                "KanbanSize": "Set Kanban Size",
-                "AutoNight": "Auto NightMode",
-                "NightMode": "NightMode",
+                "Kanban": "Show Kanban",
+                "ForceEquippedKanban": "Use deployed character",
+                "AIKanban": "Prefer image Kanban",
+                "Voice": "Character voice",
+                "IconSize": "Equipment icon size",
+                "EquipmentIcons": "Equipment icons",
+                "IconColumns": "Icons per row",
+                "FewerIcons": "Fewer equipment icons per row",
+                "MoreIcons": "More equipment icons per row",
+                "KanbanSize": "Kanban size",
+                "AutoNight": "Follow system appearance",
+                "NightMode": "Dark mode",
                 "FollowBrowser": "Follow System DarkMode",
-                "MobileLayout": "Mobile Layout Style",
-                "UsrInstall": "Install Custom ThemePack",
-                "UsrUninstall": "Uninstall installed ThemePack",
-                "MoreThemes": "Below are Custom ThemePacks",
+                "MobileLayout": "Mobile layout",
+                "UsrInstall": "Install theme",
+                "UsrUninstall": "Remove theme",
+                "MoreThemes": "Custom themes",
                 "NoCustom": "No Custom ThemePack Installed",
                 "NotSelected": "Not Selected",
                 "InstallBtn": "Install"
@@ -708,14 +824,16 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "cacheEntries": "Local cache {n} items / {size} MB ({themes})",
                 "cacheStorage": "　Site storage {used}",
                 "preloadProgress": "{n}/{total}",
-                "preloadDone": "Preload finished {ok}/{total} (read {read}, disk cache only {warm}{fail}{miss}{skip}, {secs}s)",
-                "preloadFailPart": ", warm failed {n}",
+                "preloadDone": "Preload finished {ok}/{total} (read {read}, browser warm-ups {warm}{fail}{miss}{skip}, {secs}s)",
+                "preloadFailPart": ", failed {n}",
                 "preloadMissPart": ", missing {n}",
                 "preloadSkipPart": ", skipped {n}",
-                "preloadWarmNote": "{warm} assets went only into the browser disk cache. The server sends no CORS header for those, so the script cannot read their contents and cannot store them locally. They do not appear in the local cache figure above, but the Network panel shows them as (disk cache).",
-                "preloadWarmFail": "{fail} assets failed to warm (connection reset). The next preload retries them automatically.",
+                "preloadWarmNote": "Requested browser caching for {warm} items. Disk storage is not guaranteed.",
+                "preloadWarmFail": "Preload failed for {fail} assets. The next preload will retry them.",
                 "preloadErrors": "First few problematic assets:",
                 "preloadCacheWrite": "Local cache wrote {stored}/{tried} (failed {putFailed})",
+                "preloadModelCache": "3D assets stored locally {stored}/{total}.",
+                "preloadLocal": "IndexedDB holds {stored} items ({hits} reused). {unsaved} readable items were not saved.",
                 "preloadCacheOff": "  [!] Cache is off: {reason}",
                 "preloadCacheLastErr": "  last error: {err}",
                 "preloadNoScope": "No cache scope (theme has no INF.UID?), so only the HTTP cache was warmed.",
@@ -726,11 +844,11 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "preloadNothing": "This theme has no assets to preload.",
                 "preloadMissing": "{n} assets are genuinely absent from the server (declared by the theme but not uploaded).",
                 "preloadSkipped": "Skipped {n} optional assets the theme does not provide (equipment icon tiers, etc.).",
-                "preloadStorageLine": "Site storage used {used} (the local cache holds only readable assets; quota is far from full, so the limit is CORS, not space)",
+                "preloadStorageLine": "Site storage used {used}",
                 "cacheCleared": "Cleared {n} locally cached assets{which}",
                 "cacheClearedTheme": " (theme {uid})",
                 "cacheClearedAll": " (all themes)",
-                "preloadNote": "The first preload pulls every asset of the current theme into the browser cache, Assets the script can read are also stored in the local cache, and the Clear Cache buttons only clear that part."
+                "preloadNote": "Preload in batches and reuse saved assets. Restricted sources use the browser cache when available."
 
             },
             "errors": {
@@ -2456,7 +2574,7 @@ else {
 /* 从本地存储读取的部分 LocalStorage Part */
 let MGRConf, nowTheme, playVoice = false, voiceConf = {};
 if (!localStorage.getItem("MGR_β3_" + User + "_Conf")) {
-    MGRConf = defConf;
+    MGRConf = { ...defConf };
     localStorage.setItem("MGR_β3_" + User + "_Conf", JSON.stringify(MGRConf));
 }
 else {
@@ -2478,6 +2596,13 @@ Object.keys(defConf).forEach(function (k) {
         MGRConfDirty = true;
     };
 });
+const storedColumns = typeof MGRConf.IconColumns === 'string' ? Number(MGRConf.IconColumns) : MGRConf.IconColumns;
+const initialColumns = Number.isInteger(storedColumns) && storedColumns >= 1 && storedColumns <= maxIconColumns
+    ? String(storedColumns) : defConf.IconColumns;
+if (MGRConf.IconColumns !== initialColumns) {
+    MGRConf.IconColumns = initialColumns;
+    MGRConfDirty = true;
+}
 if (!isBuiltInTheme(MGRConf.ThemePack) && !localStorage.getItem("GTP_β3_" + MGRConf.ThemePack)) {
     /* 主题包失效（自定义主题被清除 / 名称变更）：回退到测试主题包 */
     MGRConf.ThemePack = testmain001.INF.UID;
@@ -2500,17 +2625,24 @@ if (nowTheme.INF.UID != MGRConf.ThemePack) {
     localStorage.setItem("MGR_β3_" + User + "_Conf", JSON.stringify(MGRConf));
 };
 
-/* 获取看板娘Pos信息 Get Kanban Pos Info */
+/* Keep the active theme and locale stable until the page is reloaded.
+   The saved configuration and the picker already reflect the user's choices. */
+const appliedSettings = { ...MGRConf };
+const originalPackData = isBuiltInTheme(MGRConf.ThemePack) ? null : localStorage.getItem(themeKey(MGRConf.ThemePack));
+let selectedTheme = nowTheme, selectedLanguage = LAConf, activeThemeReplaced = false;
+let settingsPanel = null, reloadNotice = null;
+
+/* Honor explicit layout choices. Keep the user's desktop placement independent of touch layouts. */
+const useMobileLayout = MGRConf.MobileLayout === "checked" ||
+    (MGRConf.MobileLayout !== "" && /Android|Phone|iPad|iPod|Mobile/i.test(navigator.userAgent));
+const kanbanPositionKey = useMobileLayout ? "IMGPosMobile" : "IMGPos";
 let IMGPos;
-if (localStorage.IMGPos) {
-    IMGPos = JSON.parse(localStorage.IMGPos);
-
-
+try { IMGPos = JSON.parse(localStorage.getItem(kanbanPositionKey)); }
+catch (error) { IMGPos = null; }
+if (!Number.isFinite(IMGPos?.X) || !Number.isFinite(IMGPos?.Y)) {
+    IMGPos = { X: 10, Y: useMobileLayout ? 70 : 10 };
+    localStorage.setItem(kanbanPositionKey, JSON.stringify(IMGPos));
 }
-else {
-    IMGPos = { "X": 10, "Y": 10 };
-    localStorage.setItem("IMGPos", JSON.stringify(IMGPos));
-};
 
 
 /* 初始化 Init */
@@ -2595,14 +2727,14 @@ let err = SelLang.errors;
 /* All Kanban Pre init */
 
 
+
+
 function themeGetClass(type) {
     if (typeof GTSpineKanban != "undefined" && GTSpineKanban && typeof GTSpineKanban.getClass == "function") {
         return GTSpineKanban.getClass(type);
     };
-    /* 模块不在时的兜底：引擎的规则就是补零到两位 */
-    let t = parseInt(type);
-    if (!(t > 0)) { return "00"; };
-    return t < 10 ? "0" + t : String(t);
+    /* The engine pads numeric classes, but keeps a special unit's URI intact. */
+    return (type < 10 ? '0' : '') + type;
 };
 /* The six URLs for one character, using the same formulas spineload() uses. */
 function assetUrlsFor(assest, uri, info, cls) {
@@ -2613,7 +2745,8 @@ function assetUrlsFor(assest, uri, info, cls) {
     for (let i = 0; i < list.length; i++) {
         urls.push(assest.common + baseId + '_' + list[i] + assest.ext);
     };
-    urls.push(assest.common + themeGetClass(cls) + assest.type);
+    const anim = info && info.hasSpecialBase ? uri : cls;
+    urls.push(assest.common + themeGetClass(anim) + assest.type);
     urls.push(assest.unit + uri + assest.skill);
     urls.push(assest.unit + uri + assest.texture.pos);
     urls.push(assest.unit + uri + assest.texture.img);
@@ -2622,40 +2755,62 @@ function assetUrlsFor(assest, uri, info, cls) {
 
 function themeAssetUrls(theme, opts) {
     opts = opts || {};
-    let urls = [];
-    function add(u, optional) {
-        if (!u || typeof u != 'string') { return; };
-        /* an inline data URI is already local: nothing to warm */
-        if (u.indexOf('data:') === 0) { return; };
-        let seen = -1;
-        for (let i = 0; i < urls.length; i++) { if (urls[i].u == u) { seen = i; break; }; };
-        if (seen < 0) { urls.push({ u: u, optional: !!optional }); }
-        /* a URL required by one caller and optional for another is required overall */
-        else if (!optional) { urls[seen].optional = false; };
+    const inventory = new Map();
+    function add(u, optional, model3d) {
+        if (!u || typeof u !== 'string' || /^(data|blob):/i.test(u)) { return; }
+        let entry = inventory.get(u);
+        if (!entry) {
+            entry = { u, optional: !!optional };
+            inventory.set(u, entry);
+        } else if (!optional) {
+            entry.optional = false;
+        }
+        if (model3d) { entry.model3d = model3d; }
     };
     function addAll(list, optional) {
         for (let i = 0; i < list.length; i++) { add(list[i], optional); };
     };
-    if (!theme) { return urls; };
+    if (!theme) { return []; };
     let COMP = (theme.INF && theme.INF.COMP) || {};
     let names = opts.names || null;
+
+    /* Configs are roots. Their models and textures are discovered during preload. */
+    if (COMP.Model3DKanban && theme.Model3DKanban) {
+        const conf = theme.Model3DKanban.conf || {};
+        const cards = names ? ['fallback', ...names] : Object.keys(conf);
+        for (const card of cards) {
+            const path = conf[card] && conf[card].configUrl;
+            if (typeof path !== 'string') { continue; }
+            try {
+                const url = new URL(path);
+                if (url.protocol === 'https:') { add(url.href, false, 'config'); }
+            } catch (e) { /* An invalid card does not block the rest of the theme. */ }
+        }
+    }
 
     /* ---- spine kanban ---- */
     if (COMP.SpineKanban && theme.SpineKanban && theme.SpineKanban.assest) {
         let assest = theme.SpineKanban.assest;
         let conf = theme.SpineKanban.conf || {};
         let list = names || Object.keys(conf);
-        let classes = opts.classes;
-        if (!classes || !classes.length) { classes = [1, 2, 3]; };
+        let usesCommonClasses = false;
         for (let i = 0; i < list.length; i++) {
             let info = conf[list[i]] || conf.fallback || {};
+            if (!info.uri) { continue; }
             let cls = parseInt(info.type);
+            if (!(cls > 0)) { cls = parseInt(assest.baseId) || 1; }
             addAll(assetUrlsFor(assest, info.uri, info, cls));
-            for (let c = 0; c < classes.length; c++) {
-                if (classes[c] == cls) { continue; };
-                addAll(assetUrlsFor(assest, info.uri, info, classes[c]));
-            };
+            if (!info.hasSpecialBase) { usesCommonClasses = true; }
         };
+        // The class file is shared, so only enumerate it once. Include the initial
+        // class and the classes reachable through weaponIconClass (both naming modes).
+        if (usesCommonClasses) {
+            const classes = opts.classes || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+            for (const value of classes) {
+                const cls = Number(value);
+                if (Number.isInteger(cls) && cls > 0) { add(assest.common + themeGetClass(cls) + assest.type); }
+            }
+        }
         if (theme.SpineKanban.bg && theme.SpineKanban.bg.url) { add(theme.SpineKanban.bg.url); };
     };
 
@@ -2689,26 +2844,23 @@ function themeAssetUrls(theme, opts) {
         if (t.uri.on) { add(t.common + t.uri.on + ext); };
         if (t.uri.off) { add(t.common + t.uri.off + ext); };
         let conf = t.conf || {};
-        let keys = names || Object.keys(conf);
+        const keys = names || new Set([...Object.keys(conf), ...Object.keys(t.uri)]);
         let cues = ['levelup', 'colle', 'change', 'power', 'win', 'lose', 'reset', 'exp', 'battle'];
-        for (let i = 0; i < keys.length; i++) {
-            let k = keys[i];
+        for (const k of keys) {
+            if (k === 'on' || k === 'off') { continue; }
             let entry = conf[k];
-            
             let uri = (entry && typeof entry == 'object' && entry.uri) ? entry.uri : t.uri[k];
-            if (!uri) { continue; };
+            if (!uri || typeof uri !== 'string') { continue; };
             let base = t.common + uri;
             if (base.charAt(base.length - 1) != '/') { base += '/'; };
-            if (entry && typeof entry == 'object') {
-                for (let type of Object.keys(entry)) {
-                    if (type == 'uri') { continue; };
+            const declared = entry && typeof entry === 'object' ? Object.keys(entry).filter(type => type !== 'uri') : [];
+            if (declared.length) {
+                for (const type of declared) {
                     let v = entry[type];
-                    if (v === undefined || v === null || v === '') { continue; };
                     /* a list means variants of one cue: warm them all */
-                    if (Array.isArray(v)) {
-                        for (let n = 0; n < v.length; n++) { add(base + v[n] + ext); };
+                    for (const clip of Array.isArray(v) ? v : [v]) {
+                        if ((typeof clip === 'string' && clip) || Number.isFinite(clip)) { add(base + clip + ext); }
                     }
-                    else { add(base + v + ext); };
                 };
             }
             else {
@@ -2727,7 +2879,8 @@ function themeAssetUrls(theme, opts) {
         return !!(info && info.style && info.style.one === true);
     };
 
-    /* equipment: 两张表，值是目录，文件 = <dir><档位><ext> */
+    /* eqiRep concatenates each prefix as declared: PCR uses directories,
+       while Classic uses filename prefixes such as sword_ and bracelet_. */
     if (COMP.EquipIcons && theme.EquipIcons) {
         let t = theme.EquipIcons;
         let ext = t.ext || '.gif';
@@ -2738,11 +2891,11 @@ function themeAssetUrls(theme, opts) {
             let table = t[tableName];
             if (!table) { continue; };
             for (let k of Object.keys(table)) {
-                let dir = String(table[k]);
-                if (dir.charAt(dir.length - 1) != '/') { dir += '/'; };
+                const prefix = table[k];
+                if (!prefix || typeof prefix !== 'string') { continue; }
                 for (let n = 0; n < levels.length; n++) {
                     /* 单图模式主题必须提供；多档模式允许只出部分档位 */
-                    add(t.common + dir + levels[n] + ext, !one);
+                    add(t.common + prefix + levels[n] + ext, !one);
                 };
             };
         };
@@ -2793,14 +2946,303 @@ function themeAssetUrls(theme, opts) {
     if (theme.ImageKanban && theme.ImageKanban.bg) { add(theme.ImageKanban.bg); };
     if (theme.Style && theme.Style.kanbanbg) { add(theme.Style.kanbanbg); };
 
-    return urls;
+    return Array.from(inventory.values());
 };
+
+/* Shared v1 read path for published Spine modules and the embedded 3D viewer.
+   Checking keys never materializes large textures or GLBs on a repeated preload. */
+const GTAssetCache = (function () {
+    let generation = 0;
+    const pageSize = 24;
+    function scope() {
+        return nowTheme.INF.UID + '|' + (nowTheme.INF.Build ?? 0) + '|';
+    }
+
+    function yieldToPage() {
+        if (typeof scheduler !== 'undefined' && scheduler.yield) { return scheduler.yield(); }
+        if (typeof setTimeout === 'function') { return new Promise(resolve => setTimeout(resolve, 0)); }
+        return Promise.resolve();
+    }
+
+    let database;
+
+    // The deployed gt-spine-kanban 4.0.3 exposes storeAsset, stats and clear, but no reader.
+    // Use its v1 store and key format, including when 3D is the first component to open it.
+    function openDatabase() {
+        if (database) { return database; }
+        database = new Promise(function (resolve) {
+            if (typeof indexedDB === 'undefined' || !indexedDB) { resolve(null); return; }
+            let abandoned = false;
+            const open = indexedDB.open('gt-spine-assets', 1);
+            open.onupgradeneeded = function () {
+                if (!open.result.objectStoreNames.contains('a')) {
+                    open.result.createObjectStore('a', { keyPath: 'k' });
+                }
+            };
+            open.onerror = open.onblocked = () => { abandoned = true; resolve(null); };
+            open.onsuccess = function () {
+                const db = open.result;
+                if (abandoned) { db.close(); return; }
+                db.onversionchange = function () { db.close(); database = null; };
+                db.onclose = function () { database = null; };
+                resolve(db);
+            };
+        }).catch(() => null);
+        return database;
+    }
+
+    async function cachedBytes(key) {
+        try {
+            const db = await openDatabase();
+            if (!db) { return null; }
+            return await new Promise(function (resolve) {
+                const tx = db.transaction('a', 'readonly');
+                const req = tx.objectStore('a').get(key);
+                req.onsuccess = () => resolve(req.result && req.result.buf);
+                req.onerror = tx.onabort = () => resolve(null);
+            });
+        } catch (e) { return null; }
+    }
+
+    async function storedUrls(prefix, urls) {
+        if (!urls.length) { return new Set(); }
+        const db = await openDatabase();
+        if (!db) { return null; }
+        const found = new Set();
+        try {
+            for (let i = 0; i < urls.length; i += pageSize) {
+                if (i) { await yieldToPage(); }
+                const batch = urls.slice(i, i + pageSize);
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction('a', 'readonly');
+                    const store = tx.objectStore('a');
+                    tx.oncomplete = resolve;
+                    tx.onabort = reject;
+                    for (const url of batch) {
+                        const req = store.getKey(prefix + url);
+                        req.onsuccess = () => { if (req.result !== undefined) { found.add(url); } };
+                    }
+                });
+            }
+            return found;
+        } catch (e) { return null; }
+    }
+
+    return {
+        scope, storedUrls, cachedBytes, yieldToPage, pageSize,
+        get generation() { return generation; },
+        invalidate() { generation++; }
+    };
+})();
+
+/* 3D assets. The inventory and the viewer follow the same links, keyed by the original URL. */
+const GTModel3DAssets = (function () {
+    const pending = new Map();
+    async function countStored({ scope, urls }) {
+        const found = await GTAssetCache.storedUrls(scope, Array.from(urls));
+        return found ? found.size : 0;
+    }
+
+    const materialTextures = new Set(['url', 'tex', 'maskTex', 'noiseTex', 'vectorTex', 'widthMask',
+        'blendMask', 'bumpMap', 'scaleMask', 'dissolveMask', 'dissolveNoiseMask']);
+
+    // Legacy inline lilToon settings can include per-material texture overrides.
+    function mapMaterial(group, visit) {
+        for (const [key, value] of Object.entries(group)) {
+            if (typeof value === 'string' && materialTextures.has(key)) { group[key] = visit(value); }
+            else if (value && typeof value === 'object' && !Array.isArray(value)) { mapMaterial(value, visit); }
+        }
+    }
+
+    // Resolve only asset fields. Names, event keys and other user strings are not URLs.
+    function mapConfig(config, visit) {
+        const model = config.model;
+        model.url = visit(model.url, 'model');
+        if (model.mouthAtlas) { model.mouthAtlas = visit(model.mouthAtlas); }
+        const renderer = config.renderer || {};
+        const textures = renderer.textureMap || {};
+        for (const key of Object.keys(textures)) { textures[key] = visit(textures[key]); }
+        if (renderer.lilToon) { mapMaterial(renderer.lilToon, visit); }
+        const anim = config.animation || {};
+        if (typeof anim.humanoid === 'string') { anim.humanoid = visit(anim.humanoid); }
+        if (Array.isArray(anim.clips)) {
+            for (const clip of anim.clips) {
+                if (clip && clip.url) { clip.url = visit(clip.url); }
+            }
+        }
+    }
+
+    function mapGltf(doc, visit) {
+        for (const list of [doc.buffers, doc.images]) {
+            if (!Array.isArray(list)) { continue; }
+            for (const item of list) {
+                if (item && item.uri) { item.uri = visit(item.uri); }
+            }
+        }
+    }
+
+    function describe(entry, bytes) {
+        if (!bytes || !bytes.byteLength) { throw new Error('Empty asset'); }
+        const file = { bytes, links: [] };
+        function resolve(path, kind = 'asset') {
+            if (typeof path !== 'string' || !path || /^(data|blob):/i.test(path)) { return path; }
+            const url = new URL(path, entry.u);
+            if (url.protocol !== 'https:') { return url.href; }
+            file.links.push({ u: url.href, model3d: kind });
+            return url.href;
+        }
+        if (entry.model3d === 'config') {
+            const config = JSON.parse(new TextDecoder().decode(bytes));
+            if (!config || typeof config.model?.url !== 'string' || !config.model.url.trim()) {
+                throw new Error('Missing model.url');
+            }
+            mapConfig(config, resolve);
+            if (config.renderer?.textureBase) {
+                config.renderer.textureBase = new URL(config.renderer.textureBase, entry.u).href;
+            }
+            file.doc = config;
+        } else if (entry.model3d === 'model') {
+            const header = new DataView(bytes);
+            const glb = bytes.byteLength >= 4 && header.getUint32(0, true) === 0x46546c67;
+            if (glb) {
+                // GLB 2.0: only inspect the JSON chunk. Embedded textures stay in the binary chunk.
+                if (bytes.byteLength < 20 || header.getUint32(4, true) !== 2 ||
+                    header.getUint32(8, true) !== bytes.byteLength || header.getUint32(16, true) !== 0x4e4f534a) {
+                    throw new Error('Invalid GLB header');
+                }
+                file.binaryOffset = 20 + header.getUint32(12, true);
+                file.doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, file.binaryOffset - 20)));
+            } else if (/\.gltf(?:[?#]|$)/i.test(entry.u) || new TextDecoder().decode(bytes.slice(0, 64)).trimStart().startsWith('{')) {
+                file.doc = JSON.parse(new TextDecoder().decode(bytes));
+            } else if (/\.glb(?:[?#]|$)/i.test(entry.u)) {
+                throw new Error('Invalid GLB file');
+            }
+            if (file.doc) { mapGltf(file.doc, resolve); }
+        }
+        return file;
+    }
+
+    async function read(entry, scope, epoch) {
+        const key = scope + entry.u;
+        const requestKey = epoch + '|' + key;
+        if (pending.has(requestKey)) { return pending.get(requestKey); }
+        const task = (async function () {
+            const cached = await GTAssetCache.cachedBytes(key);
+            if (cached) {
+                try { return { ...describe(entry, cached), cached: true }; }
+                catch (e) { /* Re-fetch a truncated or invalid cached document. */ }
+            }
+            let res;
+            try { res = await fetch(entry.u, { mode: 'cors', credentials: 'omit', cache: 'no-cache' }); }
+            catch (error) { throw Object.assign(new Error(error.message), { network: true }); }
+            if (!res.ok) { throw Object.assign(new Error('HTTP ' + res.status), { http: res.status }); }
+            const file = describe(entry, await res.arrayBuffer());
+            if (epoch === GTAssetCache.generation && scope === GTAssetCache.scope()) { await storeAsset(entry.u, file.bytes); }
+            return file;
+        })();
+        pending.set(requestKey, task);
+        try { return await task; }
+        finally { pending.delete(requestKey); }
+    }
+
+    // A display needs all bytes. During preload only configs/models need parsing:
+    // already persisted textures, clips and buffers are terminal dependencies.
+    async function walk(roots, { discovered, loaded, failed, active, preload = false, limit = 4 }) {
+        const scope = GTAssetCache.scope(), epoch = GTAssetCache.generation;
+        const queue = roots.slice();
+        const seen = new Set(roots.map(entry => entry.u));
+        let cursor = 0;
+        while (cursor < queue.length) {
+            if (active && !active()) { return; }
+            const batch = queue.slice(cursor, cursor + limit);
+            cursor += batch.length;
+            const leaves = preload ? batch.filter(entry => entry.model3d === 'asset').map(entry => entry.u) : [];
+            const hits = leaves.length ? await GTAssetCache.storedUrls(scope, leaves) : null;
+            const results = await Promise.allSettled(batch.map(entry =>
+                hits?.has(entry.u) ? { cached: true, links: [] } : read(entry, scope, epoch)));
+            if (active && !active()) { return; }
+            for (let i = 0; i < batch.length; i++) {
+                const entry = batch[i], result = results[i];
+                if (result.status === 'rejected') {
+                    await failed(entry, result.reason);
+                    continue;
+                }
+                for (const child of result.value.links) {
+                    if (seen.has(child.u)) { continue; }
+                    seen.add(child.u);
+                    queue.push(child);
+                    if (discovered) { discovered(child); }
+                }
+                loaded(entry, result.value);
+            }
+            if (preload && cursor < queue.length) { await GTAssetCache.yieldToPage(); }
+        }
+        return { scope, urls: seen };
+    }
+
+    // Blob URLs have no usable model directory. Rebase external glTF images and buffers in
+    // the temporary display copy, preserving the original bytes in IndexedDB.
+    function modelBlob(file, local) {
+        if (!file.links.length) { return new Blob([file.bytes]); }
+        const doc = structuredClone(file.doc);
+        mapGltf(doc, local);
+        const json = new TextEncoder().encode(JSON.stringify(doc));
+        if (!file.binaryOffset) { return new Blob([json], { type: 'model/gltf+json' }); }
+        const header = new DataView(file.bytes.slice(0, 20));
+        const padding = ' '.repeat((4 - json.length % 4) % 4);
+        const tail = new Uint8Array(file.bytes, file.binaryOffset);
+        const length = json.length + padding.length;
+        header.setUint32(8, 20 + length + tail.byteLength, true);
+        header.setUint32(12, length, true);
+        return new Blob([header, json, padding, tail], { type: 'model/gltf-binary' });
+    }
+
+    async function prepare(configUrl, active) {
+        syncCacheScope();
+        const blobs = new Map();
+        const local = url => blobs.get(url) || url;
+        function dispose() {
+            for (const blob of blobs.values()) { URL.revokeObjectURL(blob); }
+            blobs.clear();
+        }
+        let config, model;
+        try {
+            await walk([{ u: configUrl, model3d: 'config' }], {
+                active,
+                loaded(entry, file) {
+                    if (entry.model3d === 'config') { config = structuredClone(file.doc); }
+                    else if (entry.model3d === 'model') { model = file; }
+                    else { blobs.set(entry.u, URL.createObjectURL(new Blob([file.bytes]))); }
+                },
+                failed(entry, error) {
+                    if (entry.model3d !== 'asset') { throw error; }
+                    // A missing optional map or clip must not prevent displaying the model.
+                    console.warn('Model3DKanban:', entry.u, error);
+                }
+            });
+            if (!active()) { dispose(); return null; }
+            const modelName = config.model.url;
+            if (model) { blobs.set(modelName, URL.createObjectURL(modelBlob(model, local))); }
+            mapConfig(config, local);
+            return {
+                options: { config, modelName, textureMap: config.renderer?.textureMap, textureBase: config.renderer?.textureBase },
+                dispose
+            };
+        } catch (error) {
+            dispose();
+            throw error;
+        }
+    }
+
+    return { walk, prepare, countStored, invalidate: GTAssetCache.invalidate };
+})();
 
 /* ==========================================================================
    资源预加载 / 本地缓存 Resource Preload + Cache
    --------------------------------------------------------------------------
-   预加载的全部逻辑都在这里。看板模块只提供两件与预加载无关的通用能力：
+   预加载的全部逻辑都在这里。看板模块只提供通用缓存能力：
      · storeAsset(url, bytes) —— 把已经下载到的字节写进本地缓存
+     · storeAssets(entries) —— 4.0.4 模块可将一小批资源写入同一个事务
      · setCacheScopeFromTheme(theme) —— 告诉缓存当前的键前缀
    下载策略（并发、CORS 降级、统计口径）属于宿主，不属于看板 API。
 
@@ -2840,10 +3282,8 @@ function storeAsset(url, buf) {
         return false;
     };
     try {
-        let p = GTSpineKanban.storeAsset(url, buf);
-        if (p && typeof p["catch"] == "function") { p["catch"](function () { }); };
+        return Promise.resolve(GTSpineKanban.storeAsset(url, buf)).catch(function () { return false; });
     } catch (e) { return false; };
-    return true;
 };
 
 /* 不需要读响应体，只要让浏览器把文件抓进缓存 */
@@ -2860,94 +3300,158 @@ function warmImage(url) {
     if (typeof Image != "function") { return Promise.resolve(false); };
     return new Promise(function (resolve) {
         let img = new Image(), done = false;
-        function finish(ok) { if (done) { return; }; done = true; resolve(ok); };
+        let timer;
+        function finish(ok) {
+            if (done) { return; }
+            done = true;
+            if (timer) { clearTimeout(timer); }
+            img.onload = img.onerror = null;
+            resolve(ok);
+        }
         img.onload = function () { finish(true); };
         img.onerror = function () { finish(false); };
+        timer = setTimeout(function () { finish(false); }, 8000);
         img.src = url;
-        setTimeout(function () { finish(false); }, 8000);
     });
 };
 
-/* 预加载一批 URL。返回 { done, warmed, missing, skipped, blocked, failedWarm, total, errors }。
-   blocked 保留为 0 恒值，仅为兼容旧调用方的字段读取。
+/* Run bounded waves. At most one wave of response buffers is retained until
+   its writes finish. The next chunk starts after yielding to browser input. */
+async function preloadUrls(urls, onProgress, readOptional = false) {
+    const mobile = typeof useMobileLayout !== 'undefined' && useMobileLayout;
+    const parallel = mobile ? 2 : 4;
+    const chunk = Math.min(GTAssetCache.pageSize, parallel * 6);
+    const scope = GTAssetCache.scope(), epoch = GTAssetCache.generation;
+    const active = () => epoch === GTAssetCache.generation && scope === GTAssetCache.scope();
+    const plain = new Map(), models = new Map();
+    for (const value of urls) {
+        const entry = typeof value === 'string' ? { u: value } : value;
+        if (!entry?.u) { continue; }
+        if (entry.model3d) {
+            models.set(entry.u, entry);
+            plain.delete(entry.u);
+        } else if (!models.has(entry.u)) {
+            const old = plain.get(entry.u);
+            if (!old || (old.optional && !entry.optional)) { plain.set(entry.u, entry); }
+        }
+    }
+    const result = { done: 0, hits: 0, stored: 0, warmed: 0, missing: 0, skipped: 0, blocked: 0,
+        failedWarm: 0, total: models.size + plain.size, errors: [] };
+    let processed = 0;
+    function record(url, kind, why) {
+        result[kind]++;
+        if (why && result.errors.length < 20) { result.errors.push({ url, why }); }
+        processed++;
+        if (typeof onProgress === 'function') { onProgress(processed, result.total, url); }
+    }
 
-   为什么可选资源走另一条路：可选资源的存在与否**不影响任何结果**（有就进缓存，
-   没有就本来不需要），所以不需要先探测一次。而且探测必然产生一条
-   「blocked by CORS policy / net::ERR_FAILED」，每个可选资源两行 —— 有 225 个
-   可选资源时控制台会被这类**无害的**报错淹没，把真正的失败盖掉。
-   直接一次 no-cors：有就暖到，没有就罢，控制台一行不刷。 */
-function preloadUrls(urls, onProgress) {
-    let total = urls.length;
-    let done = 0, warmed = 0, missing = 0, skipped = 0, blocked = 0, failedWarm = 0;
-    let errors = [];
-    function tick(url) { if (typeof onProgress == "function") { onProgress(done + warmed + missing + skipped + blocked + failedWarm, total, url); }; };
+    if (models.size) {
+        const inventory = await GTModel3DAssets.walk([...models.values()], {
+            preload: true, limit: mobile ? 1 : 2, active,
+            discovered(entry) { if (!plain.delete(entry.u)) { result.total++; } },
+            loaded(entry, file) {
+                if (file.cached) { result.hits++; }
+                record(entry.u, 'done');
+            },
+            async failed(entry, error) {
+                const kind = error.http ? 'missing' : error.network && await warmNoCors(entry.u) ? 'warmed' : 'failedWarm';
+                record(entry.u, kind, error.message);
+            }
+        });
+        if (inventory) {
+            result.modelCount = inventory.urls.size;
+            result.modelStored = await GTModel3DAssets.countStored(inventory);
+            result.stored += result.modelStored;
+        }
+    }
 
-    return Promise.all(urls.map(function (entry) {
-        let url = typeof entry == "string" ? entry : entry.u;
-        let optional = typeof entry == "string" ? false : !!entry.optional;
-        /* warmOnly：宿主已经知道「这份资源服务器不给脚本读」。对它做 cors 探测只有两个结果：
-           读不到（照旧），或者在控制台留下 blocked by CORS policy + net::ERR_FAILED 两条。
-           探测唯一能换来的是「404 → 缺失」这个分类；宿主不需要时就不该付这份噪音。 */
-        let warmOnly = typeof entry == "string" ? false : !!entry.warmOnly;
+    // Use an actual asset as the first CORS request per origin. Other requests
+    // wait for its headers, never for a second probe or a large response body.
+    const readable = new Map();
+    function originOf(url) {
+        try { return new URL(url, typeof location === 'undefined' ? undefined : location.href).origin; }
+        catch (e) { return ''; }
+    }
+    async function warm(entry, fallback) {
+        const url = entry.u;
+        const ok = await warmNoCors(url) || (fallback && await warmImage(url));
+        if (ok) { record(url, 'warmed'); }
+        else if (entry.optional) { record(url, 'skipped'); }
+        else { record(url, 'failedWarm', tpmT('preloadWarmFail', { fail: 1 })); }
+    }
+    async function download(entry) {
+        const url = entry.u, origin = originOf(url);
+        if (entry.warmOnly) { return warm(entry, false); }
+        const known = readable.get(origin);
+        if (known && !(await known)) { return warm(entry, false); }
+        if (!active()) { return; }
+        // Direct callers can request a quiet, speculative HTTP warm-up for optional entries.
+        if (!known && entry.optional && !readOptional) { return warm(entry, false); }
+        let decide;
+        if (!known) { readable.set(origin, new Promise(resolve => { decide = resolve; })); }
+        let res;
+        try {
+            res = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-cache' });
+        } catch (error) {
+            decide?.(false);
+            return warm(entry, !entry.optional);
+        }
+        decide?.(true);
+        const contentType = res.headers?.get?.('content-type') || '';
+        if (res.status >= 400 || !res.ok || /^text\/html\b/i.test(contentType)) {
+            if (entry.optional) { record(url, 'skipped'); }
+            else { record(url, 'missing', res.ok ? 'Unexpected HTML' : 'HTTP ' + res.status); }
+            return;
+        }
+        let buf;
+        try { buf = await res.arrayBuffer(); }
+        catch (error) { return warm(entry, !entry.optional); }
+        if (!buf?.byteLength) {
+            record(url, entry.optional ? 'skipped' : 'missing', 'Empty response');
+            return;
+        }
+        return { url, buf };
+    }
 
-        /* 可选：一次 no-cors 就够，成不成都不报错 */
-        if (optional || warmOnly) {
-            return warmNoCors(url).then(function (ok) {
-                if (ok) { warmed++; } else if (optional) { skipped++; } else { failedWarm++; };
-                tick(url);
-                return 0;
-            });
-        };
+    // Keep the old @require working. Its single-write return value is the original
+    // buffer even on quota failure, so check the committed keys, not truthiness.
+    async function storeWave(files) {
+        if (!files.length || !active()) { return; }
+        if (typeof GTSpineKanban !== 'undefined' && typeof GTSpineKanban?.storeAssets === 'function') {
+            try { await GTSpineKanban.storeAssets(files); return; }
+            catch (e) { /* Fall back to the single-asset API. */ }
+        }
+        await Promise.all(files.map(({ url, buf }) => storeAsset(url, buf)));
+    }
 
-        function countMissing(why) {
-            missing++;
-            if (errors.length < 20) { errors.push({ url: url, why: why }); };
-            tick(url);
-        };
-
-        return fetch(url, { mode: "cors", credentials: "omit" })
-            .then(function (res) {
-                if (res.status >= 400) {
-                    let err = new Error("HTTP " + res.status);
-                    err.http = res.status;
-                    throw err;
-                };
-                return res.arrayBuffer();
-            })
-            .then(function (buf) {
-                done++;
-                storeAsset(url, buf);
-                tick(url);
-                return buf.byteLength;
-            })
-            ["catch"](function (err) {
-                if (err && err.http) { countMissing("HTTP " + err.http); return 0; };
-                /* 不是 HTTP 状态码：请求本身失败 —— 最常见的原因是服务器没给
-                   Access-Control-Allow-Origin，浏览器因此不把响应体交给脚本。
-                   这**不代表文件不存在**：DevTools 会同时显示 200 (OK) 和
-                   net::ERR_FAILED，很容易被误读成下载失败。
-                   换 no-cors 暖磁盘缓存（它不产生「blocked by CORS policy」）。 */
-                return warmNoCors(url).then(function (ok) {
-                    if (ok) { warmed++; tick(url); return 0; };
-                    return warmImage(url).then(function (ok2) {
-                        if (ok2) { warmed++; tick(url); return 0; };
-                        /* 暖缓存也没成（常见于连接被重置）。这不是「服务器没有该文件」，
-                           也不能算成功 —— 单独计数，下次预加载会自然重试。 */
-                        failedWarm++;
-                        if (errors.length < 20) { errors.push({ url: url, why: tpmT("preloadWarmFail", { fail: 1 }) }); };
-                        tick(url);
-                        return 0;
-                    });
-                });
-            });
-    })).then(function () {
-        return { done: done, warmed: warmed, missing: missing, skipped: skipped,
-                 blocked: blocked, failedWarm: failedWarm, total: total, errors: errors };
-    });
+    // Required media establishes readability for optional variants on the same CDN.
+    const rest = [...plain.values()].sort((a, b) => Number(!!a.optional) - Number(!!b.optional));
+    for (let start = 0; start < rest.length && active(); start += chunk) {
+        const batch = rest.slice(start, start + chunk);
+        const keys = await GTAssetCache.storedUrls(scope, batch.map(e => e.u));
+        const missing = [], writing = [];
+        for (const entry of batch) {
+            if (!keys?.has(entry.u)) { missing.push(entry); continue; }
+            result.hits++;
+            result.stored++;
+            record(entry.u, 'done');
+        }
+        for (let j = 0; j < missing.length && active(); j += parallel) {
+            const files = (await Promise.all(missing.slice(j, j + parallel).map(download))).filter(Boolean);
+            await storeWave(files);
+            for (const { url } of files) { writing.push(url); record(url, 'done'); }
+        }
+        if (writing.length && active()) {
+            const saved = await GTAssetCache.storedUrls(scope, writing);
+            result.stored += saved?.size || 0;
+        }
+        if (start + chunk < rest.length && active()) { await GTAssetCache.yieldToPage(); }
+    }
+    if (!active()) { result.cancelled = true; }
+    return result;
 };
 
-/* 浏览器的实际存储用量 vs 配额。用来一眼排除「配额不够」这个方向的怀疑 ——
-   那 447 个进不了本地库是因为读不到内容（CORS），跟配额无关。 */
+/* Browser origin storage usage and quota. */
 function fetchStorageEstimate() {
     if (typeof navigator == "undefined" || !navigator.storage || typeof navigator.storage.estimate != "function") {
         return Promise.resolve(null);
@@ -2963,23 +3467,16 @@ function storageLine(e) {
         + (e.quota / 1073741824).toFixed(1) + " GB";
 };
 
-/* 哪些资源值得用 cors 去读（读到了既能进本地库、又能把 404 报准）。
-   判据不写死域名，而是从**模块自己加载的那批文件**推出来：引擎要读骨架和贴图，
-   它们一定能被脚本读到，所以它们所在的域就是「可读域」；同一域上的其它资源
-   （语音 / 立绘 / 图标）也就同样可读。域不同的一律标记 warmOnly。
-   实测收益：p.inari.site 那 258 个必加载资源每次读不到却要刷 500+ 行报错。 */
-function readableHostOf(list) {
-    for (let i = 0; i < list.length; i++) {
-        let u = typeof list[i] == "string" ? list[i] : list[i].u;
-        if (/\.cysp(\?|$)/.test(u) || /\.atlas(\?|$)/.test(u)) {
-            let m = /^https?:\/\/([^\/]+)/.exec(u);
-            if (m) { return m[1]; };
-        };
-    };
-    return null;
-};
+/* Keep cache clearing and preload writes mutually exclusive. The controls can
+   be closed or moved between panes without interrupting the active operation. */
+let cacheBusy = false;
+function setCacheBusy(value) {
+    cacheBusy = value;
+    $(".tpmSetting#KanbanPreload, .tpmSetting#KanbanCacheClear, .tpmSetting#KanbanCacheClearAll").prop('disabled', value);
+}
 
 function preloadThemeAssets() {
+    if (cacheBusy) { return; }
     if (typeof GTSpineKanban == "undefined" || !GTSpineKanban) {
         console.warn("ThemePack: " + tpmT("preloadNoModule"));
         return;
@@ -2993,40 +3490,35 @@ function preloadThemeAssets() {
     catch (e) { console.warn("ThemePack: " + tpmT("preloadInventoryFail"), e); return; };
     if (!urls.length) { console.log("ThemePack: " + tpmT("preloadNothing")); return; };
 
-    /* 标记出「读也读不到」的那些，让它们走一次 no-cors 就好 */
-    let readable = readableHostOf(urls);
-    if (readable) {
-        for (let i = 0; i < urls.length; i++) {
-            let e = urls[i];
-            let u = typeof e == "string" ? e : e.u;
-            let m = /^https?:\/\/([^\/]+)/.exec(u);
-            if (m && m[1] != readable) {
-                if (typeof e == "string") { urls[i] = { u: e, warmOnly: true }; }
-                else { e.warmOnly = true; };
-            };
-        };
-    };
-
     let $btn = $(".tpmSetting#KanbanPreload");
+    setCacheBusy(true);
     let $row = $(".tpmSetting#KanbanPreloadNote");
     let label = $btn.length ? $btn[0].value : null;
     let t0 = Date.now();
-    if ($btn.length) { $btn[0].disabled = true; $btn[0].value = tpmT("preloadProgress", { n: 0, total: urls.length }); };
+    let lastPaint = 0;
+    if ($btn.length) { $btn[0].value = tpmT("preloadProgress", { n: 0, total: urls.length }); };
 
-    preloadUrls(urls, function (n, total) {
+    return preloadUrls(urls, function (n, total) {
+        const now = Date.now();
+        if (n < total && now - lastPaint < 100) { return; }
+        lastPaint = now;
         /* 按钮与菜单行都跟着进度更新，用户不开控制台也能看到在动 */
         let txt = tpmT("preloadProgress", { n: n, total: total });
         if ($btn.length) { $btn[0].value = txt; };
         if ($row.length) { $row[0].textContent = txt; };
-    }).then(function (r) {
+    }, true).then(function (r) {
         let secs = ((Date.now() - t0) / 1000).toFixed(1);
         let fail = r.failedWarm ? tpmT("preloadFailPart", { n: r.failedWarm }) : "";
         let miss = r.missing ? tpmT("preloadMissPart", { n: r.missing }) : "";
         let skip = r.skipped ? tpmT("preloadSkipPart", { n: r.skipped }) : "";
-        console.log("ThemePack: " + tpmT("preloadDone", { ok: r.done + r.warmed + r.missing + r.skipped,
-            total: r.total, read: r.done, warm: r.warmed, fail: fail, miss: miss, skip: skip, secs: secs }));
-        /* 面板数字只反映本地库。能读到的才进本地库；其余只进浏览器磁盘缓存，
-           面板看不到 —— 这不是失效，两处存储本来就是分开的。 */
+        let summary = tpmT("preloadDone", { ok: r.done + r.warmed,
+            total: r.total, read: r.done, warm: r.warmed, fail: fail, miss: miss, skip: skip, secs: secs });
+        summary += "\n" + tpmT("preloadLocal", { stored: r.stored, hits: r.hits, unsaved: r.done - r.stored });
+        if (r.modelStored != null) {
+            summary += " " + tpmT("preloadModelCache", { stored: r.modelStored, total: r.modelCount });
+        }
+        console.log("ThemePack: " + summary);
+        /* An opaque response is not proof of a committed IndexedDB record. */
         if (r.warmed) { console.log("ThemePack: " + tpmT("preloadWarmNote", { warm: r.warmed })); };
         if (r.failedWarm) { console.warn("ThemePack: " + tpmT("preloadWarmFail", { fail: r.failedWarm })); };
         if (r.errors.length) {
@@ -3041,54 +3533,222 @@ function preloadThemeAssets() {
                 + (d.lastError ? tpmT("preloadCacheLastErr", { err: d.lastError }) : ""));
             if (!d.scope) { console.warn("ThemePack: " + tpmT("preloadNoScope")); };
         };
-        if ($btn.length) { $btn[0].disabled = false; $btn[0].value = label; };
-        if ($row.length) {
-            $row[0].textContent = (r.missing ? tpmT("preloadMissing", { n: r.missing }) : "")
-                + (r.skipped ? " " + tpmT("preloadSkipped", { n: r.skipped }) : "")
-                || tpmT("preloadNote");
-        };
+        if ($row.length) { $row[0].textContent = summary; }
         if (r.missing) { console.warn("ThemePack: " + tpmT("preloadMissing", { n: r.missing })); };
         if (r.skipped) { console.log("ThemePack: " + tpmT("preloadSkipped", { n: r.skipped })); };
         /* 把浏览器分配到的配额也报出来：进不了本地库与配额无关。 */
         fetchStorageEstimate().then(function (est) {
             console.log("ThemePack: " + tpmT("preloadStorageLine", { used: storageLine(est) }));
         });
+        return r;
+    }).catch(function (error) {
+        if ($row.length) { $row[0].textContent = tpmT("preloadInventoryFail"); }
+        console.warn("ThemePack: " + tpmT("preloadInventoryFail"), error);
+    }).finally(function () {
+        setCacheBusy(false);
+        if ($btn.length) { $btn[0].value = label; }
+        refreshCacheInfo(true);
     });
 };
 
 /* 报告本地缓存占用，并顺手申请一次持久化存储（浏览器可能拒绝，不影响功能）。 */
-function refreshCacheInfo() {
+const cacheReadout = { pending: null, updated: 0, requested: false };
+function refreshCacheInfo(force = false) {
     if (typeof GTSpineKanban == "undefined" || !GTSpineKanban) { return; };
+    if (!force && (cacheReadout.pending || Date.now() - cacheReadout.updated < 5000)) {
+        return cacheReadout.pending;
+    }
     let $info = $(".tpmSetting#KanbanCacheInfo");
-    if (typeof GTSpineKanban.requestPersistentStorage == "function") {
-        GTSpineKanban.requestPersistentStorage();
+    if (!cacheReadout.requested && typeof GTSpineKanban.requestPersistentStorage == "function") {
+        cacheReadout.requested = true;
+        Promise.resolve(GTSpineKanban.requestPersistentStorage()).catch(() => {});
     };
     if (typeof GTSpineKanban.cacheStats != "function") { return; };
-    GTSpineKanban.cacheStats().then(function (s) {
+    const reading = Promise.all([GTSpineKanban.cacheStats(), fetchStorageEstimate()]).then(function ([s, est]) {
+        if (cacheReadout.pending !== reading) { return; }
         let mb = (s.bytes / 1048576).toFixed(1);
         let themes = Object.keys(s.byTheme || {}).join(", ");
-        return fetchStorageEstimate().then(function (est) {
-            if ($info.length) {
-                $info[0].textContent = (s.entries
-                    ? tpmT("cacheEntries", { n: s.entries, size: mb, themes: themes })
-                    : tpmT("cacheEmpty"))
-                    + tpmT("cacheStorage", { used: storageLine(est) });
-            };
-        });
+        if ($info.length) {
+            $info[0].textContent = (s.entries
+                ? tpmT("cacheEntries", { n: s.entries, size: mb, themes: themes })
+                : tpmT("cacheEmpty")) + "\n" + tpmT("cacheStorage", { used: storageLine(est) }).trim();
+        }
+        cacheReadout.updated = Date.now();
+    }).finally(function () {
+        if (cacheReadout.pending === reading) { cacheReadout.pending = null; }
     });
+    cacheReadout.pending = reading;
+    return reading;
 };
 
 /* 清掉本地缓存。默认只清当前主题；清完下次加载会重新联网。 */
 function clearAssetCache(allThemes) {
+    if (cacheBusy) { return; }
     if (typeof GTSpineKanban == "undefined" || typeof GTSpineKanban.clearCache != "function") { return; };
     let uid = null;
     if (!allThemes && nowTheme && nowTheme.INF && nowTheme.INF.UID) { uid = String(nowTheme.INF.UID); };
-    GTSpineKanban.clearCache(uid).then(function (n) {
-        console.log("ThemePack: " + tpmT("cacheCleared", { n: n,
-            which: uid ? tpmT("cacheClearedTheme", { uid: uid }) : tpmT("cacheClearedAll") }));
-        refreshCacheInfo();
-    });
+    setCacheBusy(true);
+    GTModel3DAssets.invalidate();
+    GTThemeMedia.releaseDetached(true);
+    return GTSpineKanban.clearCache(uid).then(function (n) {
+        const message = tpmT("cacheCleared", { n: n,
+            which: uid ? tpmT("cacheClearedTheme", { uid: uid }) : tpmT("cacheClearedAll") });
+        console.log("ThemePack: " + message);
+        $(".tpmSetting#KanbanPreloadNote").text(message);
+        refreshCacheInfo(true);
+    }).finally(() => setCacheBusy(false));
 };
+/* Reuse readable, preloaded media in the actual page. No global fetch hooks.
+   Read only requested URLs and share one Blob URL among matching elements. */
+const GTThemeMedia = (function () {
+    const pending = new Map(), bindings = new WeakMap(), live = new Map();
+    const types = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+        webp: 'image/webp', avif: 'image/avif', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4' };
+    let draining = false;
+
+    function releaseDetached(clear = false) {
+        for (const [key, item] of live) {
+            for (const node of item.nodes) {
+                if (clear || !node.isConnected || bindings.get(node)?.key !== key) { item.nodes.delete(node); }
+            }
+            if (!item.nodes.size) {
+                URL.revokeObjectURL(item.src);
+                live.delete(key);
+            }
+        }
+    }
+
+    function applySource(task, item) {
+        const { node, url, apply } = task;
+        task.ready = true;
+        if (item) {
+            item.nodes.add(node);
+            if (node.tagName === 'IMG' || node.tagName === 'AUDIO') {
+                task.onError = () => {
+                    if (bindings.get(node) !== task || node.getAttribute('src') !== item.src) { return; }
+                    bindings.delete(node);
+                    apply(url);
+                    releaseDetached();
+                };
+                node.addEventListener('error', task.onError, { once: true });
+            }
+        }
+        apply(item ? item.src : url);
+    }
+
+    function deliver(job, data) {
+        if (job.epoch !== GTAssetCache.generation || job.scope !== GTAssetCache.scope()) { data = null; }
+        for (const task of job.tasks) {
+            const { node } = task;
+            if (bindings.get(node) !== task || !node.isConnected) { continue; }
+            let item = live.get(task.key);
+            if (!item && data?.byteLength) {
+                try {
+                    const ext = job.url.split(/[?#]/, 1)[0].split('.').pop().toLowerCase();
+                    const type = types[ext] || '';
+                    item = { src: URL.createObjectURL(new Blob([data], { type })), nodes: new Set() };
+                    live.set(task.key, item);
+                } catch (e) { /* Fall through to the remote URL. */ }
+            }
+            applySource(task, item);
+        }
+    }
+
+    async function drain() {
+        try {
+            const limit = useMobileLayout ? 2 : 4;
+            while (pending.size) {
+                const batch = [];
+                for (const job of pending.values()) {
+                    batch.push(job);
+                    if (batch.length === GTAssetCache.pageSize) { break; }
+                }
+                const found = await GTAssetCache.storedUrls(batch[0].scope, batch.map(job => job.url));
+                const hits = [];
+                for (const job of batch) {
+                    if (found?.has(job.url)) { hits.push(job); continue; }
+                    pending.delete(job.key);
+                    deliver(job, null);
+                }
+                for (let i = 0; i < hits.length; i += limit) {
+                    await Promise.all(hits.slice(i, i + limit).map(async job => {
+                        const data = await GTAssetCache.cachedBytes(job.scope + job.url);
+                        pending.delete(job.key);
+                        deliver(job, data);
+                    }));
+                }
+                if (pending.size) { await GTAssetCache.yieldToPage(); }
+            }
+        } finally {
+            draining = false;
+            releaseDetached();
+        }
+    }
+
+    // A later card change or voice cue supersedes this element's outstanding read.
+    function bind(node, url, apply) {
+        if (!node) { return false; }
+        const previous = bindings.get(node);
+        if (previous?.onError) { node.removeEventListener('error', previous.onError); }
+        bindings.delete(node);
+        if (!url || /^(data|blob):/i.test(url) || typeof URL === 'undefined' || !URL.createObjectURL) { return false; }
+        try { if (typeof indexedDB === 'undefined' || !indexedDB) { return false; } }
+        catch (e) { return false; }
+        const scope = GTAssetCache.scope(), epoch = GTAssetCache.generation;
+        const key = epoch + '|' + scope + url;
+        const task = { key, url, node, apply, ready: false };
+        bindings.set(node, task);
+        const cached = live.get(key);
+        if (cached) {
+            applySource(task, cached);
+            return true;
+        }
+        if (!pending.has(key)) { pending.set(key, { key, scope, epoch, url, tasks: [] }); }
+        pending.get(key).tasks.push(task);
+        if (!draining) {
+            draining = true;
+            Promise.resolve().then(drain);
+        }
+        return true;
+    }
+
+    function image(target, url) {
+        const node = target[0];
+        const apply = src => target.attr('src', src);
+        if (!bind(node, url, apply)) { apply(url); }
+    }
+
+    function background(node, url) {
+        // A cleared battle panel also cancels any outstanding read for its old opponent.
+        const apply = src => { node.style.backgroundImage = src ? 'url(' + JSON.stringify(src) + ')' : ''; };
+        if (!bind(node, url, apply)) { apply(url); }
+    }
+
+    function iconStyle(node, style) {
+        if (!style || !node?.style) { return style; }
+        const match = /background-image\s*:\s*url\(\s*(['"]?)(.*?)\1\s*\)/i.exec(style);
+        if (!match) { return style; }
+        const url = match[2];
+        // jQuery writes the returned style after this callback. Defer the URL assignment.
+        if (!bind(node, url, src => {
+            Promise.resolve().then(() => {
+                if (node.style.backgroundImage === 'none') { node.style.backgroundImage = 'url(' + JSON.stringify(src) + ')'; }
+            });
+        })) { return style; }
+        return style.replace(match[0], 'background-image:none');
+    }
+
+    function play(node, url) {
+        const apply = src => {
+            node.src = src;
+            node.play().catch(function () {});
+        };
+        if (!bind(node, url, apply)) { apply(url); }
+    }
+
+    return { image, background, iconStyle, play, releaseDetached, loading(node) { return bindings.get(node)?.ready === false; } };
+})();
+
 /* drag component: shared by every kanban kind; judge by hold >= 0.2s or move > 2px */
 const KANBAN_DRAG_HOLD_MS = 200;
 function dragfunc(obj, hooks) {
@@ -3146,21 +3806,36 @@ function dragfunc(obj, hooks) {
         return false;
     };
 
+    // Follow the finger from its grab point. A tap still reaches the normal click path.
+    let touchStart = null;
+    obj.addEventListener('touchstart', function (event) {
+        if (event.touches.length !== 1) { return; }
+        const touch = event.touches[0];
+        if (hooks.onHit && !hooks.onHit(touch.clientX, touch.clientY)) { return; }
+        const box = obj.getBoundingClientRect();
+        const width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
+        touchStart = {
+            x: touch.clientX, y: touch.clientY, right: width - box.right, bottom: height - box.bottom,
+            maxX: width - box.width, maxY: height - box.height, moved: false
+        };
+    }, { passive: true });
     obj.addEventListener('touchmove', function (event) {
-        event.preventDefault();
-        if (event.targetTouches.length != 1) { return; };
-        let touch = event.targetTouches[0];
-        ww = $(window).width();
-        wh = $(window).height();
-        if (touch.clientX >= 0) {
-            if (touch.clientX < ww - 300) { obj.style.right = (ww - touch.clientX - obj.clientWidth) + 'px'; }
-            else { obj.style.right = '0px'; };
-        } else { obj.style.right = (ww - obj.clientWidth) + 'px'; };
-        if (touch.clientY >= 0) {
-            if (touch.clientY < wh - 300) { obj.style.bottom = (wh - touch.clientY - obj.clientHeight) + 'px'; }
-            else { obj.style.bottom = '0px'; };
-        } else { obj.style.bottom = (wh - obj.clientHeight) + 'px'; };
+        if (!touchStart || event.touches.length !== 1) { return; }
+        const dx = event.touches[0].clientX - touchStart.x, dy = event.touches[0].clientY - touchStart.y;
+        if (!touchStart.moved && Math.max(Math.abs(dx), Math.abs(dy)) < 4) { return; }
+        if (event.cancelable) { event.preventDefault(); }
+        if (!touchStart.moved) { touchStart.moved = true; hooks.onDragStart?.(); }
+        rt = Math.max(0, Math.min(touchStart.maxX, touchStart.right - dx));
+        bo = Math.max(0, Math.min(touchStart.maxY, touchStart.bottom - dy));
+        obj.style.right = rt + "px";
+        obj.style.bottom = bo + "px";
     }, { passive: false });
+    function finishTouch() {
+        if (touchStart?.moved) { hooks.onDragEnd?.(rt, bo); }
+        touchStart = null;
+    }
+    obj.addEventListener('touchend', finishTouch, { passive: true });
+    obj.addEventListener('touchcancel', finishTouch, { passive: true });
 };
 
 function spineLibReady() {
@@ -3170,8 +3845,183 @@ function spineLibReady() {
 function spineModuleReady() {
     return typeof GTSpineKanban != "undefined" && !!GTSpineKanban && typeof GTSpineKanban.attach == "function";
 };
+/* Embedded 3D kanban. Keep the viewer pinned here; theme packs supply data only. */
+const GTModel3DKanban = (function () {
+    const viewerModuleUrl = 'https://cdn.jsdelivr.net/gh/HazukiKaguya/3D_Model_Web_Viewer_and_Kanban@a6026563640b54c1b5ccd9cea84a7db8af784f01/dist/3d-viewer.min.js';
+
+    function attach({ container, theme, character, onError, onTap, prepareAssets, dragContainer = true }) {
+        const conf = theme && theme.conf || {};
+        const fallback = conf.fallback || {};
+        let current = null;
+        let destroyed = false;
+
+        function idle(state) {
+            if (!play('idle')) { state.viewer.playAction(state.defaultAction); }
+        }
+
+        // The viewer loops each clip. Event reactions should play for one cycle.
+        function returnAfterClip(state, name) {
+            const duration = state.durations.get(name);
+            if (!(duration > 0 && Number.isFinite(duration))) { return; }
+            state.returnTimer = setTimeout(function () {
+                if (current === state && state.currentAction === name) { idle(state); }
+            }, duration * 1000);
+        }
+
+        function play(event) {
+            const state = current;
+            if (!state) { return null; }
+            if (!state.ready) {
+                state.pendingEvent = event;
+                return null;
+            }
+            const candidates = state.actions[event];
+            if (candidates == null) { return null; }
+            const name = state.viewer.playAction(candidates);
+            if (name && event !== 'idle' && event !== 'press') { returnAfterClip(state, name); }
+            return name;
+        }
+
+        function bindInteractions(state) {
+            const stage = state.stage;
+            stage.addEventListener('ba3d:action', function (e) {
+                clearTimeout(state.returnTimer);
+                state.returnTimer = null;
+                state.held = false;
+                state.currentAction = e.detail.name;
+            });
+            stage.addEventListener('ba3d:click', function (e) {
+                if (current !== state || !state.ready || e.detail.button !== 0) { return; }
+                play('tap');
+                if (onTap) { onTap(); }
+            });
+            stage.addEventListener('ba3d:press', function (e) {
+                if (current !== state || !state.ready || e.detail.button !== 0) { return; }
+                state.beforePress = state.currentAction;
+                state.resumeOnce = state.returnTimer != null;
+                state.held = !!play('press');
+            });
+            stage.addEventListener('ba3d:pointerup', function (e) {
+                if (current !== state || !state.held || e.detail.button !== 0 || !e.detail.pressed) { return; }
+                state.held = false;
+                const name = state.viewer.playAction(state.beforePress || undefined);
+                if (name && state.resumeOnce) { returnAfterClip(state, name); }
+            });
+        }
+
+        function dispose(state) {
+            try {
+                if (state.viewer) { state.viewer.dispose(); }
+            } finally {
+                if (state.assets) { state.assets.dispose(); }
+                state.viewer = state.assets = null;
+            }
+        }
+
+        function retire() {
+            const state = current;
+            current = null;
+            if (!state) { return; }
+            clearTimeout(state.returnTimer);
+            if (state.stage) { state.stage.remove(); }
+            // The upstream load() cannot be cancelled and continues to allocate GPU resources.
+            // Its dispose() is one-shot, so dispose a loading viewer in mount()'s finally.
+            if (!state.loading) { dispose(state); }
+        }
+
+        async function mount(state) {
+            try {
+                const configUrl = state.configUrl;
+                if (typeof configUrl !== 'string') { throw new Error('Model3DKanban: missing configUrl'); }
+                const url = new URL(configUrl);
+                if (url.protocol !== 'https:') { throw new Error('Model3DKanban: configUrl requires HTTPS'); }
+                const { createViewer } = await import(viewerModuleUrl);
+                if (current !== state) { return; }
+                if (prepareAssets) {
+                    state.assets = await prepareAssets(url.href, () => current === state);
+                    if (current !== state) { return; }
+                }
+                const stage = container.ownerDocument.createElement('div');
+                state.stage = stage;
+                stage.style.cssText = 'position:relative;width:100%;height:100%;touch-action:none';
+                container.appendChild(stage);
+                bindInteractions(state);
+                const previousHook = window.play3dmodelaction;
+                try {
+                    const source = state.assets ? state.assets.options : { configUrl: url.href };
+                    state.viewer = createViewer(stage, { ...source, dragContainer, backgroundTransparent: true });
+                } finally {
+                    // createViewer installs a global convenience hook. Keep any host-owned hook.
+                    if (previousHook !== undefined) { window.play3dmodelaction = previousHook; }
+                }
+                await state.viewer.load();
+                if (current !== state) { return; }
+                state.defaultAction = state.currentAction || state.viewer.getDefaultAction();
+                state.durations = new Map(state.viewer.getAnimations().map(clip => [clip.name, clip.duration]));
+                state.ready = true;
+                play('idle');
+                if (state.pendingEvent && state.pendingEvent !== 'idle') { play(state.pendingEvent); }
+            } catch (error) {
+                if (current !== state) { return; }
+                retire();
+                if (!state.ready && fallback.configUrl && state.configUrl !== fallback.configUrl) {
+                    // Use only clips mapped for the fallback model. Keep the latest game event.
+                    console.warn('Model3DKanban: using fallback for', state.card, error);
+                    startModel(state.card, fallback.configUrl, actionsFor(fallback), state.pendingEvent);
+                } else if (onError) {
+                    onError(error);
+                }
+            } finally {
+                state.loading = false;
+                if (current !== state) { dispose(state); }
+            }
+        }
+
+        function actionsFor(entry) {
+            return Object.assign(Object.create(null), theme && theme.actions,
+                entry.configUrl ? null : fallback.actions, entry.actions);
+        }
+
+        function startModel(card, configUrl, actions, pendingEvent) {
+            const state = { card, configUrl, actions, pendingEvent, loading: true, ready: false };
+            current = state;
+            // Report invalid configuration asynchronously too; attach() always returns first.
+            Promise.resolve().then(function () { if (current === state) { return mount(state); } });
+        }
+
+        function switchCharacter(card) {
+            if (destroyed) { return; }
+            const entry = Object.prototype.hasOwnProperty.call(conf, card) && conf[card] || {};
+            const configUrl = entry.configUrl || fallback.configUrl;
+            const actions = actionsFor(entry);
+            if (current && current.configUrl === configUrl) {
+                current.actions = actions;
+                if (current.card !== card) {
+                    current.card = card;
+                    current.held = false;
+                    current.pendingEvent = null;
+                    if (current.ready) { idle(current); }
+                }
+                return;
+            }
+            retire();
+            startModel(card, configUrl, actions);
+        }
+
+        switchCharacter(character);
+        return {
+            switchCharacter, play,
+            destroy: function () { destroyed = true; retire(); }
+        };
+    }
+
+    return { attach };
+})();
+/* End embedded 3D kanban */
 /* 由 insKanbanHTML() 在图/骨模式之间选择后绑定，供战斗与换人等钩子调用。 */
 let spineKanban = null;
+let model3dKanban = null;
+let kanbanGeneration = 0, kanbanIdleTimer;
 
 /* 看板娘 DOM，以及"当前这块看板娘"的资源/动画配置。
    KanbanAssest / CharStatus 在两套看板娘里含义不同：
@@ -3257,7 +4107,7 @@ function normTheme(theme) {
     t.INF.Build = parseInt(t.INF.Build) || 0;
     t.INF.COMP = t.INF.COMP || {};
     [
-        "CharTachie", "MobsTachie", "ImageKanban", "SpineKanban", "CharSounds",
+        "CharTachie", "MobsTachie", "ImageKanban", "SpineKanban", "Model3DKanban", "CharSounds",
         "EquipIcons", "ItemIcons", "DessertIcons",
         "EquipThemeName", "ItemThemeName", "DessertThemeName",
         "CharThemeName", "MobsThemeName", "Style"
@@ -3412,8 +4262,8 @@ function normTheme(theme) {
         t.SpineKanban.bg = t.SpineKanban.bg || {
             url: t.Style.kanbanbg || testmain001.SpineKanban.bg.url,
             config: {
-				alpha: t.SpineKanban.bg.config.alpha ?? true,
-				backgroundColor: t.SpineKanban.bg.config.backgroundColor || "#000000"
+                alpha: true,
+                backgroundColor: "#000000"
 			}
         };
         t.SpineKanban.assest = t.SpineKanban.assest || cloneJSON(testmain001.SpineKanban.assest);
@@ -3542,52 +4392,53 @@ function themePackNameByUID(uid) {
     return t ? themePackName(t) : uid;
 };
 
-/* 主题包下拉列表选项 ThemePack Select Options */
-function themeSelectOptions() {
-    let html = `<option class="now" value="${MGRConf.ThemePack}">${themePackNameByUID(MGRConf.ThemePack) + SelLang.msg.now}</option>`;
-    Object.keys(BuiltInThemes).forEach(function (uid) {
-        if (uid == MGRConf.ThemePack) { return; };
-        html += `<option class="def" id="${uid}" value="${uid}">${themePackNameByUID(uid)}</option>`;
-    });
-    let custom = customThemes();
-    html += `<option class="hr" disabled>${SelLang.menu.MoreThemes}</option>`;
-    if (custom.length == 0) {
-        html += `<option class="usr" disabled>${SelLang.menu.NoCustom}</option>`;
+/* Theme names and plugin labels come from external files. */
+function settingsText(value) {
+    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function installedThemeLabels() {
+    return customThemes().map(uid => ({
+        uid, name: settingsText(themePackNameByUID(uid))
+    }));
+}
+
+function themeSelectOptions(custom = installedThemeLabels()) {
+    function choice({ uid, name }) {
+        const current = uid === MGRConf.ThemePack;
+        return `<button type="button" class="gtp-row gtp-themeChoice" aria-pressed="${current}" value="${settingsText(uid)}">
+            <span class="gtp-copy">${name}</span>
+        </button>`;
     }
-    else {
-        custom.forEach(function (uid) {
-            if (uid == MGRConf.ThemePack) { return; };
-            html += `<option class="usr" id="${uid}" value="${uid}">${themePackNameByUID(uid)}</option>`;
-        });
-    };
-    return html;
-};
+    const builtIns = Object.keys(BuiltInThemes).map(uid => choice({ uid, name: settingsText(themePackNameByUID(uid)) }));
+    const added = custom.length ? custom.map(choice).join('') : `<div class="gtp-row gtp-meta">${SelLang.menu.NoCustom}</div>`;
+    return `<h3>${SelLang.menu.StandardThemes}</h3><div class="gtp-list">${builtIns.join('')}</div>
+        <h3>${SelLang.menu.MoreThemes}</h3><div class="gtp-list">${added}</div>`;
+}
 
-/* 自定义主题卸载列表选项 Custom ThemePack Uninstall Options */
-function themeUninstallOptions() {
-    let custom = customThemes();
-    if (custom.length == 0) {
-        return `<option class="hr" value="">${SelLang.menu.NotSelected}</option>`;
-    };
-    let html = `<option class="hr" value="">${SelLang.menu.NotSelected}</option>`;
-    custom.forEach(function (uid) {
-        html += `<option class="usr" id="${uid}" value="${uid}">${themePackNameByUID(uid)}</option>`;
-    });
-    return html;
-};
+function themeUninstallOptions(custom = installedThemeLabels()) {
+    if (!custom.length) { return `<div class="gtp-row gtp-meta">${SelLang.menu.NoCustom}</div>`; }
+    return custom.map(({ uid, name }) => `<button type="button" class="gtp-row gtp-removeTheme" value="${settingsText(uid)}">
+        <span class="gtp-copy">${name}${uid === MGRConf.ThemePack ? settingsText(SelLang.msg.now) : ''}</span>
+        <i class="gtp-value" aria-hidden="true">−</i></button>`).join('');
+}
 
-/* 主题包设置面板刷新 ThemePack Setting Refresh */
+let themeOptionsReady = false;
 function refreshThemeUI() {
-    let $themes = $(".tpmSetting#Themes"), $uninstall = $(".tpmSetting#UsrUninstall");
-    if ($themes.length > 0) { $themes.html(themeSelectOptions()); };
-    if ($uninstall.length > 0) { $uninstall.html(themeUninstallOptions()); };
-};
+    const custom = installedThemeLabels();
+    $("#gtp-themeChoices").html(themeSelectOptions(custom));
+    $("#gtp-removeChoices").html(themeUninstallOptions(custom));
+    const uninstall = $(".tpmSetting#UsrUninstall")[0];
+    if (uninstall) { uninstall.hidden = !custom.length; }
+    themeOptionsReady = true;
+}
 
 /* 自定义主题组件可用性检查 Custom ThemePack Component Check */
 function checkThemeComp(theme) {
     let missing = [], comp = theme.INF.COMP;
-    if (!comp.CharTachie && !comp.ImageKanban && !comp.SpineKanban) { missing.push(SelLang.msg.nofgimg); };
-    if (!comp.SpineKanban) { missing.push(SelLang.msg.nospine); };
+    if (!comp.CharTachie && !comp.ImageKanban && !comp.SpineKanban && !comp.Model3DKanban) { missing.push(SelLang.msg.nofgimg); };
+    if (!comp.SpineKanban && !comp.Model3DKanban) { missing.push(SelLang.msg.nospine); };
     if (!comp.CharSounds) { missing.push(SelLang.msg.novoice); };
     return missing;
 };
@@ -3602,11 +4453,12 @@ function themePackInstall(fileString) {
     if (!theme) { return false; };
     let missing = checkThemeComp(theme);
     if (missing.length > 0) { alert(missing.join("\n")); };
-    refreshThemeUI();
-    if (confirm(SelLang.menu.UsrInstall + "\n" + themePackName(theme) + "\n\n" + SelLang.menu.Theme + " ?")) {
-        MGRConf.ThemePack = theme.INF.UID;
-        upLocal(true);
-    };
+    const activate = confirm(SelLang.menu.UsrInstall + "\n" + themePackName(theme) + "\n\n" + SelLang.menu.Theme + " ?");
+    if (activate || MGRConf.ThemePack === theme.INF.UID) {
+        selectSettingsTheme(theme);
+    } else {
+        refreshThemeUI();
+    }
     return true;
 };
 
@@ -3652,13 +4504,15 @@ function doThemeUpdate(NewThemePack, LocalThemePack) {
     return LocalThemePack;
 };
 
-/* 本地存储配置更新 LocalStorage Update */
-function upLocal(refresh) {
+/* Persist immediately. Only the page reload is deferred. */
+let lastStoredTheme;
+function upLocal() {
     localStorage.setItem("MGR_β3_" + User + "_Conf", JSON.stringify(MGRConf));
-    localStorage.setItem("MGR_β3_" + User + "_nowTheme", JSON.stringify(nowTheme));
-    if (refresh) {
-        window.location.reload();
-    };
+    if (lastStoredTheme !== selectedTheme) {
+        localStorage.setItem("MGR_β3_" + User + "_nowTheme", JSON.stringify(selectedTheme));
+        lastStoredTheme = selectedTheme;
+    }
+    if (settingsPanel) { updateReloadNotice(); }
 };
 
 /* 重命名组件 Rename COMP */
@@ -4088,20 +4942,10 @@ function IconMixMode(n, v, Type, rawQuality) {
         if (v.indexOf(tmix) > -1) {
             return n;
         };
-        if (Type == "EquipIcons" && nowTheme.EquipIcons.style.one) {
-            if (v.indexOf('_1') > -1) n = n.replace(/background-image/g, tmix + tstyle.t1 + tbg).replace(/_1./g, '.');
-            if (v.indexOf('_2') > -1) n = n.replace(/background-image/g, tmix + tstyle.t2 + tbg).replace(/_2./g, '.');
-            if (v.indexOf('_3') > -1) n = n.replace(/background-image/g, tmix + tstyle.t3 + tbg).replace(/_3./g, '.');
-            if (v.indexOf('_4') > -1) n = n.replace(/background-image/g, tmix + tstyle.t4 + tbg).replace(/_4./g, '.');
-            if (v.indexOf('_5') > -1) n = n.replace(/background-image/g, tmix + tstyle.t5 + tbg).replace(/_5./g, '.');
-        };
-        if (Type == "EquipIcons" && !nowTheme.EquipIcons.style.one) {
-            if (v.indexOf('_1') > -1) n = n.replace(/background-image/g, tmix + tstyle.t1 + tbg);
-            if (v.indexOf('_2') > -1) n = n.replace(/background-image/g, tmix + tstyle.t2 + tbg);
-            if (v.indexOf('_3') > -1) n = n.replace(/background-image/g, tmix + tstyle.t3 + tbg);
-            if (v.indexOf('_4') > -1) n = n.replace(/background-image/g, tmix + tstyle.t4 + tbg);
-            if (v.indexOf('_5') > -1) n = n.replace(/background-image/g, tmix + tstyle.t5 + tbg);
-        };
+        if (Type === "EquipIcons") {
+            const quality = v.match(/_([1-5])\.gif/i);
+            if (quality) { n = n.replace(/background-image/g, tmix + tstyle['t' + quality[1]] + tbg); }
+        }
         if (Type == "DessertIcons" && nowTheme.DessertIcons.style.one) {
             /* 按品质套用对应背景色。品质改从元素属性读取（见 dessertQualityRaw），
                用最长命中定位档位，命不中就保持原样式不动。 */
@@ -4130,6 +4974,8 @@ function eqiRep(n, v) {
         , eUrl = nowTheme.EquipIcons.common;
     if (!tEqIcons || !eUrl) { return v; };
     if (MGRConf.OldName) {
+        // A display preference must never remove the default variants from the inventory.
+        tEqIcons = { ...tEqIcons };
         if (toEqIcons && toEqIcons.荆棘盾剑) tEqIcons.荆棘盾剑 = toEqIcons.荆棘盾剑;
         if (toEqIcons && toEqIcons.饮血魔剑) tEqIcons.饮血魔剑 = toEqIcons.饮血魔剑;
         if (toEqIcons && toEqIcons.探险者手环) tEqIcons.探险者手环 = toEqIcons.探险者手环;
@@ -4140,7 +4986,9 @@ function eqiRep(n, v) {
         if (toEqIcons && toEqIcons.萌爪耳钉) tEqIcons.萌爪耳钉 = toEqIcons.萌爪耳钉;
     };
 
-    n = v.replace(/.gif/g, nowTheme.EquipIcons.ext)
+    // Match the same tier-zero URL as themeAssetUrls for single-image packs.
+    if (nowTheme.EquipIcons.style?.one) { v = v.replace(/_[1-5](?=\.gif)/gi, '_0'); }
+    n = v.replace(/\.gif/gi, nowTheme.EquipIcons.ext)
 
         .replace(/ys\/icon\/z\/z2101_/g, eUrl + tEqIcons.探险者之剑)
         .replace(/ys\/icon\/z\/z2102_/g, eUrl + tEqIcons.探险者短弓)
@@ -4210,31 +5058,34 @@ function alliRep() {
     $("button[style*='ys/icon/z/z2']").attr("style", function (n, v) {
         n = IconMixMode(n, v, "EquipIcons");
         n = eqiRep(n, n);
-        return n;
+        return n === v ? n : GTThemeMedia.iconStyle(this, n);
     });
-    $(".fyg_tc>img[src*='ys/icon/z/z2']").attr("src", function (n, v) {
-        n = eqiRep(n, v);
-        return n;
+    $(".fyg_tc>img[src*='ys/icon/z/z2']").each(function () {
+        const before = this.getAttribute('src');
+        const src = eqiRep(null, before);
+        if (src !== before) { GTThemeMedia.image($(this), src); }
     });
-    $("img.img-rounded[src*='ys/icon/z/z2']").attr("src", function (n, v) {
-        n = eqiRep(n, v);
-        return n;
+    $("img.img-rounded[src*='ys/icon/z/z2']").each(function () {
+        const before = this.getAttribute('src');
+        const src = eqiRep(null, before);
+        if (src !== before) { GTThemeMedia.image($(this), src); }
     });
     $("button[style*='ys/icon/z/z9']").attr("style", function (n, v) {
         /* 品质在 unique（原文）上，不在 style 里 —— 必须从这里取出来传进去，
            否则 IconMixMode 无从判断品质，所有护符会被套用同一个颜色。 */
         n = IconMixMode(n, v, "DessertIcons", dessertQualityRaw(this));
         n = dsiRep(n, n);
-        return n;
+        return n === v ? n : GTThemeMedia.iconStyle(this, n);
     });
 
     $("button[style*='ys/icon/i/it']").attr("style", function (n, v) {
         n = itiRep(n, v);
-        return n;
+        return n === v ? n : GTThemeMedia.iconStyle(this, n);
     });
-    $(".fyg_f18>img[src*='ys/icon/i/it']").attr("src", function (n, v) {
-        n = itiRep(n, v);
-        return n;
+    $(".fyg_f18>img[src*='ys/icon/i/it']").each(function () {
+        const before = this.getAttribute('src');
+        const src = itiRep(null, before);
+        if (src !== before) { GTThemeMedia.image($(this), src); }
     });
 };
 
@@ -4262,7 +5113,7 @@ function weaponIconClass(v) {
 function getNowEquip() {
     /* 与 getNowCard 一致：图片看板娘模式 / 主题包无 Spine 时不涉及职介动画 */
     if (MGRConf.Kanban != "checked") { return; };
-    if (!nowTheme.INF.COMP.SpineKanban || MGRConf.AIKanban) { return; };
+    if (!nowTheme.INF.COMP.SpineKanban || model3dKanban || (MGRConf.AIKanban && !spineKanban)) { return; };
     let $wp = $(".fyg_tc>img[src*='ys/icon/z/z21']");
     if ($wp.length == 0) { return; };
     let src = $wp[0].getAttribute ? $wp[0].getAttribute("src") : $wp[0].src;
@@ -4271,7 +5122,7 @@ function getNowEquip() {
     if (!cls) { return; };
     nowEquip = cls;
     MGRConf.NowEquip = nowEquip;
-    upLocal(false);
+    upLocal();
     /* 职介变化才重新加载骨架，避免重复请求 */
     if (spinePagetype == cls) { return; };
     spinePagetype = cls;
@@ -4287,7 +5138,8 @@ function getNowEquip() {
 
 /* 角色页立绘添加组件 Char FG/CG add COMP */
 /* 获取当前角色组件 */
-let nowCard = MGRConf.NowCard, tempCard;
+/* nowCard 跟随当前画面。固定上阵角色时，NowCard 只记录已确认的出战角色。 */
+let nowCard = MGRConf.NowCard;
 /* 角色键列表 Card Key List
    优先用已初始化的 chars（可能已被主题包改名），
    否则回退到语言定义，保证早期调用也能工作。 */
@@ -4378,47 +5230,35 @@ function isCardDetailPreview() {
      - 角色专属详情预览页 -> 跟随预览角色（便于逐个查看）
      - 其它页面           -> 固定使用出战角色
    关闭时维持原逻辑：由当前页面的角色标记决定，并在预览页永久切换看板。 */
-function resolveKanbanCard() {
+function resolveKanbanCard(equipped = detectEquippedCard()) {
     if (MGRConf.ForceEquippedKanban == "checked") {
         if (isCardDetailPreview()) {
             let preview = detectPreviewCard();
             if (preview) { return preview; };
         };
-        let equipped = detectEquippedCard();
-        if (equipped) { return equipped; };
-        /* 出战角色读不到时保留上一次结果，避免看板娘乱跳 */
-        return nowCard || MGRConf.NowCard || null;
+        return equipped || MGRConf.NowCard || null;
     };
     return detectPreviewCard();
 };
 function getNowCard() {
-    tempCard = MGRConf.NowCard;
-    let card = resolveKanbanCard();
-    if (!card) { return; };
+    const fixed = MGRConf.ForceEquippedKanban === "checked";
+    const equipped = fixed ? detectEquippedCard() : null;
+    const card = resolveKanbanCard(equipped);
+    const saved = fixed ? equipped : card;
+    /* 预览中点击上阵时画面不变，也要保存新的出战角色。 */
+    if (saved && saved !== MGRConf.NowCard) {
+        MGRConf.NowCard = saved;
+        upLocal();
+    }
+    if (!card || card === nowCard) { return; }
     nowCard = card;
-    if (tempCard == nowCard) { return; };
-    MGRConf.NowCard = nowCard;
-    /* 原来由引擎持有的加载状态（loading / activeSkeleton / 动画缓存）现在在模块实例里，
-       随实例销毁 —— 所以换人必须重建实例；否则 loading 仍为 true 会让加载链直接返回，
-       看板娘不换人。
-       职介要在销毁**之前**从旧实例读出来，之后再读就只剩 0 了。 */
-    let prevClass = (spineKanban && spineKanban.getAnimClass()) || pagetype || 0;
-    if (spineKanban) { spineKanban.destroy(); spineKanban = null; };
-    pagetype = prevClass;
-    $(".Kanban.SpineTool#Shell").remove();
-    $(".Kanban.Spine#Main").remove();
-    $(".Kanban.Image#Main").remove();
-    if (nowTheme.INF.COMP.SpineKanban && nowTheme.SpineKanban && nowTheme.SpineKanban.conf) {
-        /* 换人后职介由新角色自身声明决定，不能沿用上一个角色/武器的职介。
-           注意：图片看板娘模式下 CharStatus 是 idle 图编号（字符串），
-           此时不要碰 pagetype，否则 resolveAnimType 会读到垃圾值。 */
-        if (!MGRConf.AIKanban) {
-            /* 新角色的 conf 条目会在 insKanbanHTML() 重建实例时传入 */
-            pagetype = prevClass;
-        };
+    if (model3dKanban) {
+        model3dKanban.switchCharacter(nowCard);
+    } else {
+        if (spineKanban) { spinePagetype = spineKanban.getAnimClass() || spinePagetype; };
+        removeKanban();
+        insKanbanHTML();
     };
-    insKanbanHTML();
-    upLocal(false);
 };
 /* 角色页面立绘CG添加组件 CharPage FG/CG Add COMP
    关键词替换遵循 unique 约定：元素首次被替换时把「未替换的原文」写入
@@ -4507,9 +5347,10 @@ function cgImgAdd() {
         tChar.uri && tChar.uri[panelKey] && $("#leftFGimg").length == 0 && $panel.length > 0) {
         $(`<p id="leftFGimg1"></p>
             <img id="leftFGimg"
-            src="${tChar.common + tChar.uri[panelKey] + tChar.LeftFG[panelKey] + tChar.ext}"
+            alt=""
             style="cursor: pointer;">
             <p id="leftFGimg2"></p>`).insertAfter($($panel[0]));
+        GTThemeMedia.image($("#leftFGimg"), tChar.common + tChar.uri[panelKey] + tChar.LeftFG[panelKey] + tChar.ext);
     };
     if ($("#eqli2.active").length == 1) {
         if ($("#CGimg").length == 0) {
@@ -4551,14 +5392,14 @@ function cgImgAdd() {
         let isDetail = (nameCount == 1);
         if (isDetail && MGRConf.DetailCG != "checked") {
             $("img.main#CGimg").attr('src', nullimg);
-            $("img.sub#CGimg").attr('src', nullimg);
+            GTThemeMedia.image($("img.sub#CGimg"), nullimg);
             $("img.main#CGimg").removeAttr('data-cgcard');
             $("img.sub#CGimg").removeAttr('data-cgcard');
             $("img.sub#CGimg").hide();
         }
         else if (cgKey && tChar.uri && tChar.uri[cgKey] && tChar.CG && tChar.CG[cgKey]) {
             let src = tChar.common + tChar.uri[cgKey] + tChar.CG[cgKey] + tChar.ext;
-            $("img.sub#CGimg").attr('src', src);
+            GTThemeMedia.image($("img.sub#CGimg"), src);
             /* 把角色键记在元素上：点击时用「这张 CG 的角色」而不是当时的出战角色 */
             $("img.main#CGimg").attr('data-cgcard', cgKey);
             $("img.sub#CGimg").attr('data-cgcard', cgKey);
@@ -4602,93 +5443,125 @@ function cgImgAdd() {
             };
             if (first) {
                 $(`<img class="HeadFG" id="HeadFG_${i}"
-                    src="${src}"
+                    alt=""
                     style="vertical-align:top !important;">
                     <span id="${spanId}">&nbsp;&nbsp;</span>`)
                     .insertBefore(first);
+                GTThemeMedia.image($("#HeadFG_" + i), src);
             };
         };
     }
     else {
         if ($("img#CGimg").length != 0) {
-            $("img#CGimg").attr('src', nullimg);
+            GTThemeMedia.image($("img.sub#CGimg"), nullimg);
+            $("img.main#CGimg").attr('src', nullimg);
             $("img#CGimg").hide();
         };
     };
 };
 
 
-/* 取「未替换的原文」 Raw Original Text
-   战斗页的名称是带位置的复合字符串（如 "Lv.x 舞 ..."），
-   解析要用原文，不能用可能已被替换过的显示文本。
-   遵循 unique 约定：有标记就用标记，否则用 innerText。 */
+/* A translated title may keep the original on the whole heading or a single
+   nested span. Preserve the nickname/card boundaries when reading the latter. */
 function rawTextOf(el) {
-    if (!el) { return null; };
-    let v = uniqueOf(el);
-    if (v) { return v; };
-    return el.innerText != null ? el.innerText : null;
-};
-/* 战斗页立绘添加组件 PK FG/CG add COMP
-   同样对缺失/变形的标记逐层判空，避免 children[0] 为 undefined 时抛错。 */
-function pkImgAdd() {
-    if (window.location.href.indexOf("fyg_pk.php") < 0 || !nowTheme.INF.COMP.CharTachie || MGRConf.CharFGCG == "") {
-        return;
-    };
-    let charName, tChar = nowTheme.CharTachie;
-    if (!tChar || !tChar.uri) { return; };
-    if ($(".col-md-6>.alert.alert-danger").length > 0) {
-        let $left = $(".col-md-7.fyg_tr");
-        for (let i = 0; i < $left.length; i++) {
-            let LfPKFG = $left[i];
-            if (!LfPKFG || !LfPKFG.style) { continue; };
-            charName = rawTextOf(fst(LfPKFG));
-            if (!charName || charName.length < 9) { continue; };
-            if (charName[7] == " ") {
-                let n = charName[8];
-                if (!tChar.uri[n] || !tChar.LeftPKFG || tChar.LeftPKFG[n] == null) { continue; };
-                LfPKFG.style.backgroundImage = `
-                url("${tChar.common + tChar.uri[n] + tChar.LeftPKFG[n] + tChar.ext}")`;
-                LfPKFG.style.backgroundSize = "contain";
-                LfPKFG.style.backgroundPosition = "left top";
-                LfPKFG.style.backgroundRepeat = "no-repeat";
-                LfPKFG.style.height = "100%";
-            };
-        };
-    };
-    if ($(".col-md-6>.alert.alert-info").length > 0) {
-        let $right = document.getElementsByClassName('col-md-7 fyg_tl');
-        for (let i = 0; i < $right.length; i++) {
-            let rtPKFG = $right[i];
-            if (!rtPKFG || !rtPKFG.style) { continue; };
-            charName = rawTextOf(fst(rtPKFG));
-            if (!charName) { continue; };
-            let isMob = false;
-            for (let k = 0; k < mobCheck.length; k++) {
-                if (charName.indexOf(mobCheck[k]) > -1) {
-                    isMob = true;
-                    if (nowTheme.INF.COMP.MobsTachie && nowTheme.MobsTachie) {
-                        let tMob = nowTheme.MobsTachie;
-                        rtPKFG.style.backgroundImage = `url("${tMob.common + tMob.uri[mobCheck[k]] + tMob.ext}")`;
-                        rtPKFG.style.backgroundSize = "contain";
-                        rtPKFG.style.backgroundPosition = "right top";
-                        rtPKFG.style.backgroundRepeat = "no-repeat";
-                    };
-                };
-            };
+    if (!el) { return null; }
+    const original = uniqueOf(el);
+    if (original) { return original.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' '); }
+    if (el.tagName === 'BR') { return ' '; }
+    if (el.firstElementChild) { return Array.from(el.childNodes, rawTextOf).join(''); }
+    return el.textContent ?? el.innerText ?? null;
+}
 
-            if (charName[7] != " " && isMob == false && charName.length >= 9) {
-                let n = charName[charName.length - 9];
-                if (!tChar.uri[n] || !tChar.RightPKFG || tChar.RightPKFG[n] == null) { continue; };
-                rtPKFG.style.backgroundImage = `
-                url("${tChar.common + tChar.uri[n] + tChar.RightPKFG[n] + tChar.ext}")
-                `;
-                rtPKFG.style.backgroundSize = "contain";
-                rtPKFG.style.backgroundPosition = "right top";
-                rtPKFG.style.backgroundRepeat = "no-repeat";
-				rtPKFG.style.height = "100%";
-            };
-        };
+/* Game headings are mirrored: （Lv.800 舞）Player vs Player（舞 Lv.800）.
+   Match the card next to Lv., never a character somewhere in a player's name. */
+function battleCardToken(text, right) {
+    if (right) {
+        const matches = text.matchAll(/\(\s*([^()]+?)\s*Lv\s*\.?\s*\d+\s*\)/gi);
+        let token;
+        for (const match of matches) { token = match[1]; }
+        if (token) { return token.trim(); }
+        return text.match(/(?:^|[\s(])([^\s()]+)\)?\s+Lv\s*\.?\s*\d+$/i)?.[1];
+    }
+    const card = text.match(/\(\s*Lv\s*\.?\s*\d+\s*([^()]+?)\s*\)/i);
+    if (card) { return card[1].trim(); }
+    return text.match(/^Lv\s*\.?\s*\d+\s+\(?([^\s()]+)/i)?.[1];
+}
+
+function battlePortraitUrl(panel, right) {
+    const normalize = el => (rawTextOf(el) || '').normalize('NFKC')
+        .replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+    const line = panel.querySelector(':scope > p') || fst(panel) || panel;
+    // The title may share a paragraph with other values, or its card and
+    // level may occupy separate spans. Prefer the smallest complete heading.
+    const title = !uniqueOf(line) && line.querySelector?.('span.fyg_f18');
+    let text = normalize(title || line);
+    let token = battleCardToken(text, right);
+    if (!token && title) {
+        text = normalize(line);
+        token = battleCardToken(text, right);
+    }
+    const comp = nowTheme.INF.COMP;
+    if (right && (!token || token === '野怪')) {
+        const mobs = comp.MobsTachie && nowTheme.MobsTachie;
+        if (!mobs?.uri) { return null; }
+        const name = mobCheck.find(key => text.includes(key.normalize('NFKC')));
+        const file = name && mobs.uri[name];
+        return file != null && file !== '' ? mobs.common + file + mobs.ext : null;
+    }
+    const art = comp.CharTachie && nowTheme.CharTachie;
+    if (!token || !art?.uri) { return null; }
+    let key = token;
+    if (!Object.prototype.hasOwnProperty.call(art.uri, key)) {
+        // Some add-ons translate the visible role without providing an original.
+        const aliases = Object.keys(art.uri).filter(k => SelLang.chars?.[k] === token || lang[LAConf].chars?.[k] === token);
+        if (aliases.length !== 1) { return null; }
+        key = aliases[0];
+    }
+    const file = (right ? art.RightPKFG : art.LeftPKFG)?.[key];
+    if (!art.uri[key] || file == null || file === '') { return null; }
+    return art.common + art.uri[key] + file + art.ext;
+}
+
+/* A battle log may reuse a panel, including while its previous image is still
+   being read from IndexedDB. Restore only styles previously set by the manager. */
+const battlePortraits = new WeakMap();
+function renderBattlePortrait(panel, right) {
+    const url = battlePortraitUrl(panel, right);
+    const previous = battlePortraits.get(panel);
+    const style = panel.style;
+    if (!url) {
+        if (previous) {
+            GTThemeMedia.background(panel, null);
+            Object.assign(style, previous.original);
+            battlePortraits.delete(panel);
+        }
+        return;
+    }
+    if (previous?.url === url && previous.generation === GTAssetCache.generation &&
+        (style.backgroundImage || GTThemeMedia.loading(panel))) { return; }
+    const original = previous?.original || {
+        backgroundImage: style.backgroundImage, backgroundPosition: style.backgroundPosition,
+        backgroundRepeat: style.backgroundRepeat, backgroundSize: style.backgroundSize, height: style.height
     };
+    battlePortraits.set(panel, { original, url, generation: GTAssetCache.generation });
+    if (previous) { style.backgroundImage = ''; }
+    style.backgroundSize = 'contain';
+    style.backgroundPosition = right ? 'right top' : 'left top';
+    style.backgroundRepeat = 'no-repeat';
+    style.height = '100%';
+    GTThemeMedia.background(panel, url);
+}
+
+function pkImgAdd() {
+    if (!window.location.href.includes('fyg_pk.php') || !MGRConf.CharFGCG) { return; }
+    const comp = nowTheme.INF.COMP;
+    if (!comp.CharTachie && !comp.MobsTachie) { return; }
+    for (const panel of document.querySelectorAll('.col-md-6 > .alert.alert-danger .col-md-7.fyg_tr')) {
+        renderBattlePortrait(panel, false);
+    }
+    for (const panel of document.querySelectorAll('.col-md-6 > .alert.alert-info .col-md-7.fyg_tl')) {
+        renderBattlePortrait(panel, true);
+    }
 };
 
 /*
@@ -4704,7 +5577,7 @@ function voicePrefix(cardname) {
     let t = nowTheme;
     if (!voiceAvailable(t)) { return null; };
     let card = cardname || nowCard || MGRConf.NowCard;
-    let uri = t.CharSounds.uri[card];
+    const uri = t.CharSounds.conf?.[card]?.uri || t.CharSounds.uri[card];
     if (!uri) { return null; };
     return t.CharSounds.common + (uri.charAt(uri.length - 1) == "/" ? uri : uri + "/");
 };
@@ -4723,49 +5596,38 @@ function charVoice(type, cardname) {
     /* 开关提示音不受语音开关限制 */
     if (type == "on") {
         node.loop = false;
-        node.src = t.CharSounds.common + t.CharSounds.uri.on + t.CharSounds.ext;
+        GTThemeMedia.play(node, t.CharSounds.common + t.CharSounds.uri.on + t.CharSounds.ext);
         playVoice = true;
-        node.play().catch(function () { });
         return node;
     };
     if (type == "off") {
         if (!playVoice) { return false; };
         node.loop = false;
-        node.src = t.CharSounds.common + t.CharSounds.uri.off + t.CharSounds.ext;
+        GTThemeMedia.play(node, t.CharSounds.common + t.CharSounds.uri.off + t.CharSounds.ext);
         playVoice = false;
-        node.play().catch(function () { });
         return node;
     };
     if (MGRConf.Voice != "checked") { return false; };
     let prefix = voicePrefix(cardname);
     if (!prefix) { return false; };
-    let loop = false;
-    if (type == "click") {
-        /* 与 3.10.x 一致：点击音为 0-3 的随机一条 */
-        node.src = prefix + Math.ceil(Math.random() * 4 - 1) + t.CharSounds.ext;
+    // Use the same event and variant names as the preload inventory.
+    const card = cardname || nowCard || MGRConf.NowCard;
+    let clip = t.CharSounds.conf?.[card]?.[type];
+    if (Array.isArray(clip)) { clip = clip[Math.floor(Math.random() * clip.length)]; }
+    if (clip == null || clip === '') {
+        if (type === 'click') { clip = Math.floor(Math.random() * 4); }
+        else if (['levelup', 'colle', 'change', 'power', 'win', 'lose', 'reset', 'exp', 'battle'].includes(type)) { clip = type; }
+        else { return false; }
     }
-    else if (["levelup", "colle", "change", "power", "win", "lose", "reset", "exp", "battle"].indexOf(type) > -1) {
-        node.src = prefix + type + t.CharSounds.ext;
-        /* 战胜/战败不循环。
-           3.10.x 曾是「ended 后再 play 一次」的循环，迁移时写成 node.loop = true，
-           带来两个问题：
-             1) 战败音无限重复播放；
-             2) 结果音结束后再次战斗时，同一 src 的 play() 对已结束的媒体是空操作
-                （不会再播），于是「第二次战败没有声音」。
-           改为单次播放 + 播前 seek 归零，两个问题一起解决。 */
-        loop = false;
-    }
-    else {
-        return false;
-    };
-    node.loop = loop;
+    const source = prefix + clip + t.CharSounds.ext;
+    node.loop = false;
     /* 播前归零：同一 src 连续触发时保证从头重播 */
     try {
         node.pause();
         node.currentTime = 0;
     }
     catch (e) { };
-    node.play().catch(function () { });
+    GTThemeMedia.play(node, source);
     /* 返回播放节点：调用方据此判断「是否正在播」，
        以便把结果语音/看板动作排到出击语音之后。 */
     return node;
@@ -4775,7 +5637,7 @@ function voicePlaying() {
     let $audio = $(".tpmSetting#themeSoundPlay");
     if ($audio.length == 0) { return false; };
     let node = $audio[0];
-    return !!(node && !node.paused && !node.ended && node.currentTime > 0);
+    return !!(node && (GTThemeMedia.loading(node) || (!node.paused && !node.ended && node.currentTime > 0)));
 };
 
 
@@ -4786,439 +5648,781 @@ function voicePlaying() {
 
 /* CSS */
 const SettingCssCommon = `
-#settingIconBox{
-    position:fixed;
-    margin-left: -25px;
-    margin-top: -25px;
-    right:20px;
-    bottom:20px;
-    z-index:88;
-    cursor:pointer;
-    width:72px;
-    height=72px;
+/* Settings are isolated from the game's typography and user theme colours. */
+#settingIconBox, .gtp-settings {
+    --blue: #4394ff;
+    --ink: #f6f7fb;
+    --muted: #a6aebb;
+    --card: #21232c;
+    --line: #363944;
+    --surface: #12141c;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Microsoft YaHei", sans-serif;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+    text-align: left;
+    color: var(--ink);
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    zoom: var(--gtp-scale, 1);
 }
-
-.settingBoxMain>hr {
-    border-top: 1px solid #333;
-    margin-top: 0px;
-    margin-bottom: 5px;
-}
-
-.btn-switch {
+#settingIconBox {
+    position: fixed;
+    touch-action: manipulation;
+    z-index: 980;
+    right: calc(var(--gtp-view-right, 0px) + max(16px, env(safe-area-inset-right)));
+    bottom: calc(var(--gtp-view-bottom, 0px) + max(16px, env(safe-area-inset-bottom)));
+    display: grid;
+    place-items: center;
+    border: 1px solid #ffffff30;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    background: #222632f5;
+    box-shadow: 0 3px 13px #080d223b;
     cursor: pointer;
-    width: 52px;
-    height: 25px;
-    position: relative;
-    border: 1px solid #505050;
-    background-color: #111;
-    box-shadow: #dfdfdf 0 0 0 0 inset;
-    border-radius: 20px;
-    background-clip: content-box;
-    display: inline-block;
-    -webkit-appearance: none;
-    user-select: none;
-    outline: none !important;
-    margin: 0px 0 0;
-    color:#ccc;
 }
-
-.btn-switch.large {
-    width: 70px;
-    height: 24px;
-    border-radius: 30px;
+#settingIconBox svg { width: 25px; height: 25px; fill: currentColor; pointer-events: none; }
+#settingIconBox[aria-expanded=true] { visibility: hidden; }
+#gtpSettingsShade {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483600;
+    background: rgb(9 14 26 / 30%);
+    touch-action: none;
 }
-
-.btn-switch.large.btns,.btn-switch.large.select {
-    line-height: normal;
-    text-align: center;
-}
-
-.btn-switch.large.select {
-    width: 110px;
-}
-
-.btn-switch.large.input {
-    text-align: right;
-}
-
-.btn-switch.large:before {
-    content: '';
-    width: 22px;
-    height: 22px;
-    border-radius: 30px;
-}
-
-.btn-switch.large:after {
-    content: '';
-    color: #999;
-    left: 30px;
-    position: absolute;
-    line-height: 24px;
-    font-size: 14px;
-}
-
-.btn-switch.large:checked:after {
-    content: '';
-    color: #fff;
-    left: 10px;
-    position: absolute;
-    line-height: 24px;
-    font-size: 14px;
-}
-
-.btn-switch.large:checked:before {
-    left: 46px;
-}
-
-.btn-switch:before {
-    content: '';
-    width: 29px;
-    height: 23px;
-    position: absolute;
-    top: 0px;
-    left: 0;
-    border-radius: 20px;
-    background-color: #ddd;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-.btn-switch:checked {
-    border-color: #225ab3;
-    box-shadow: #225ab3 0 0 0 16px inset;
-    background-color: #225ab3;
-}
-
-.btn-switch:checked:before {
-    left: 21px;
-}
-
-.btn-switch.btn-switch-animbg {
-    transition: background-color ease 0.4s;
-}
-
-.btn-switch.btn-switch-animbg:before {
-    transition: left 0.3s;
-}
-
-.btn-switch.btn-switch-animbg:checked {
-    box-shadow: #dfdfdf 0 0 0 0 inset;
-    background-color: #64bd63;
-    transition: border-color 0.4s, background-color ease 0.4s;
-}
-
-.btn-switch.btn-switch-animbg:checked:before {
-    transition: left 0.3s;
-}
-
-.btn-switch.btn-switch-anim {
-    transition: border cubic-bezier(0, 0, 0, 1) 0.4s, box-shadow cubic-bezier(0, 0, 0, 1) 0.4s;
-}
-
-.btn-switch.btn-switch-anim:before {
-    transition: left 0.3s;
-}
-
-.btn-switch.btn-switch-anim:checked {
-    box-shadow: #64bd63 0 0 0 16px inset;
-    background-color: #64bd63;
-    transition: border ease 0.4s, box-shadow ease 0.4s, background-color ease 1.2s;
-}
-
-.btn-switch.btn-switch-anim:checked:before {
-    transition: left 0.3s;
-}
-
-input[type=checkbox]:checked::before {
-    font: normal normal normal 14px/2 FontAwesome;
-}
-`
-    , SettingCssPC = `
-.settingBox {
-    position:fixed;
-    z-index:999;
-    border: 20px solid #000;
-    border-radius: 60px;
-    width:450px;
-    height:800px;
-    bottom: 10px;
-    right: 10px;
-    /* 三段式布局：头部/页脚固定，只有中间内容区滚动，
-       因此面板内容变长时页脚不会被顶出手机外壳。
-       用「绝对定位三段」而不是 flex：父级不裁剪时 flex 子项拿不到有界高度，
-       overflow-y:auto 会静默失效（PC 下滚不动的真正原因）；
-       绝对定位给的是确定高度，必定生效。
-       注意：display 上不能加 important —— jQuery 的 show()/hide() 用行内样式，
-       important 会压过它，导致面板关不掉（一直显示）、原有点图标进子页的交互失效。
-       底色铺满整个外壳（含圆角区），否则壳外会露出下层网页内容。 */
-    background-color: #000;
-    display: block;
-}
-/* 外发光（手机外壳的光晕）。
-   关键：它必须画在「外壳底色之后」。
-   因为 ::before 是子元素，默认永远画在父元素背景之上；
-   一旦父级有了不透明底色，这层半透明发光就会变成盖在填充上的膜，
-   既露出下面的网页内容、又不再是外发光。
-   用 z-index:-1 把它压到父级背景之后（父级已建立层叠上下文），
-   于是既能共存、又不会在壳上留缝。 */
-.settingBox:before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    width: 430px;
-    height: 787px;
-    box-shadow: 0 0 24px #fff;
-    border-radius: 45px;
-    left: -10px;
-    top: -8px;
-    pointer-events: none;
-}
-.settingBoxMain {
-   color: #888;
-   background-color: #000;
-   padding: 0 5px;
-   font-size: 18px;
-   line-height:30px;
-   /* 夹在头部(42px)与页脚之间：上下偏移量确定，因此高度确定，
-      overflow-y:auto 必定生效（原来固定 height:788px，内容超长会溢出且页脚被顶走）。 */
-   position: absolute;
-   top: 42px;
-   bottom: 32px;
-   left: 0;
-   right: 0;
-   overflow-y: auto;
-   overflow-x: hidden;
-   -webkit-overflow-scrolling: touch;
-   /* 只接管纵向手势，横向仍可正常操作；滚动不穿透到下层页面 */
-   touch-action: pan-y;
-   overscroll-behavior-y: contain;
-   scrollbar-width: thin;
-   scrollbar-color: #555 #000;
-}
-.settingBoxMain::-webkit-scrollbar {
-   width: 8px;
-}
-.settingBoxMain::-webkit-scrollbar-track {
-   background: #000;
-}
-.settingBoxMain::-webkit-scrollbar-thumb {
-   background: #555;
-   border-radius: 4px;
-}
-/* 可拖拽滚动的容器：抓取手势 + 拖动时禁止选中文字 */
-.settingBoxMain.gtpDraggable {
-   cursor: grab;
-}
-.settingBoxMain.gtpDragging {
-   cursor: grabbing;
-   user-select: none;
-   -webkit-user-select: none;
-}
-.settingBoxHeader {
-    /* 绝对定位：位置由父级（固定高度的 .settingBox）确定，
-       从而让中间内容区拿到确定高度可以滚动。 */
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 42px;
-    background-color: #222;
-    display: block;
-   font-size: 100%;
-   margin: 0px;
-   padding: 0px;
-   color: #aaaaaa;
-   font-family: "Helvetica Neue", Helvetica, arial, sans-serif;
-   line-height: 1.231;
-   border-top-left-radius:36px;
-   border-top-right-radius:36px;
-}
-.settingBoxHeader>logo{
-   float: left;
-   color: #aaaaaa;
-   margin: 25px 2px 0px 30px;
-   font-size: 150%;
-   padding: 0px;
-   display: block;
-   margin-block-start: 0.67em;
-   margin-block-end: 0.67em;
-   margin-inline-start: 0px;
-   margin-inline-end: 0px;
-}
-.settingBoxHeader>span {
-   cursor: pointer;
-   color: #aaa;
-   position: relative;
-   float: right;
-   margin: 25px 2px 0px 30px;
-   font-size: 150%;
-   padding: 0px;
-   margin-block-start: 0.67em;
-   margin-block-end: 0.67em;
-   margin-inline-start: 0px;
-   margin-inline-end: 0px;
-}
-.settingBoxFooter {
-   background-color: #111;
-   border-top: 1px solid #333;
-   padding: 8px 0 6px 10px;
-   color: #888;
-   font-size: 10px;
-   margin: 0;
-   border-bottom-left-radius:36px;
-   border-bottom-right-radius:36px;
-   /* 固定在底部，内容区滚动时始终可见 */
-   position: absolute;
-   left: 0;
-   right: 0;
-   bottom: 0;
-}
-.settingBoxFooter>a {
-   position: relative;
-   color: #888;
-   font-size: 10px;
-}
-.settingCOMP.appIcons {
-    display: inline-block;
-    line-height: 18px;
-    text-align: center;
-    width: 24.6%;
-    font-size: 14px;
-    padding: 10px 1px;
-}
-.settingCOMP.appIcons>img{
-    cursor: pointer;
-    position:relative;
-    padding: 5px 5px;
-    width: 50%;
-}
-.settingCOMP.appIcons>span{
-    height: 2.7em;
-    word-break: break-word;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    display: -webkit-box;
-    overflow: hidden;
-}
-`
-    , SettingCssPhone = `
-/* 手机端：外观完全保持原样（铺满视口的仿真手机菜单），
-   仅补上三段式滚动布局，使内容可滚动、头部页脚不被顶走。 */
-.settingBox {
-    position:fixed;
-    z-index:999;
-    width:100%;
-    height:100%;
-    /* 底色铺满，避免边缘露出下层网页内容 */
-    background-color: #000;
-    /* 四边都贴住视口，避免不同浏览器下 100% 与 fixed 组合出现偏差 */
-    top: 0px;
-    left: 0px;
-    right: 0px;
-    bottom: 0px;
-    margin: 0px;
-    /* 同样不能用 !important：否则 show()/hide() 关不掉面板 */
+.gtp-settings.settingBox {
+    position: fixed;
+    z-index: 2147483601;
+    right: 18px;
+    bottom: 18px;
+    width: min(420px, 100% - 36px);
+    height: 700px;
+    max-height: calc(100% - 36px);
+    max-height: calc(100dvh - 36px);
     display: flex;
     flex-direction: column;
+    isolation: isolate;
     overflow: hidden;
- }
- .settingBoxMain {
-    color: #888;
-    background-color: #000;
-    padding: 20px;
-    font-size: 3.6em;
-    line-height:2.4em;
-    /* 原来固定 height:92%、不滚动 → 内容溢出；
-       改为占满剩余空间并在内部滚动。 */
+    background: var(--surface);
+    border: 6px solid #080a10;
+    border-radius: 36px;
+    box-shadow: 0 0 0 1px #535764, 0 18px 55px #0c11294d, 0 5px 14px #0003;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+}
+.gtp-settings, .gtp-settings * { box-sizing: border-box; }
+.gtp-settings [hidden] { display: none !important; }
+.gtp-settings :is(button, input, select, span, p):not(:where(.gtp-custom *)) {
+    font: inherit;
+    font-size: inherit !important;
+    margin: 0;
+}
+.gtp-settings :is(button, input, select):not(:where(.gtp-custom *)) {
+    color: inherit !important;
+    border: 0;
+    padding: 0;
+    background: transparent !important;
+    box-shadow: none;
+    text-transform: none;
+    border-radius: 0;
+    touch-action: manipulation;
+}
+.gtp-settings :is(button, input[type=button], label, select, input[type=checkbox], input[type=radio]) {
+    cursor: pointer;
+}
+#settingIconBox:focus-visible, .gtp-settings :focus-visible {
+    outline: 3px solid #77b5ff;
+    outline-offset: -3px;
+}
+.gtp-settings :focus:not(:focus-visible) { outline: none; }
+.gtp-settings svg { display: block; flex: none; width: 21px; height: 21px; pointer-events: none; }
+.gtp-settings .settingBoxHeader {
+    touch-action: none;
+    flex: none;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: start;
+    gap: 5px;
+    padding: 13px 12px 19px;
+    min-height: 62px;
+    background: var(--surface);
+}
+.gtp-settings .gtp-title {
+    min-width: 0;
+    margin: 0;
+    color: var(--ink);
+    text-align: center;
+    font-family: inherit;
+    font-weight: 650;
+    font-size: 19px !important;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.gtp-settings:focus { outline: 0; }
+.gtp-settings .gtp-title span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.gtp-settings .settingBoxHeader .gtp-title { padding-top: 19px; }
+.gtp-settings[data-gtp-parent] .settingBoxHeader {
+    align-items: center;
+    padding-block: 8px;
+    box-shadow: inset 0 -1px 0 #ffffff0c;
+}
+.gtp-settings[data-gtp-parent] .gtp-title {
+    flex-direction: row;
+    justify-content: center;
+    padding: 0;
+    font-size: 17px !important;
+}
+.gtp-settings[data-gtp-parent] .gtp-tile,
+.gtp-settings .gtp-category .gtp-tile { --icon-size: 32px; }
+.gtp-settings .gtp-row.gtp-category { min-height: 58px; gap: 13px; touch-action: pan-y; }
+.gtp-settings .gtp-row.gtp-category + .gtp-category::after { left: 60px; }
+.gtp-settings .gtp-category .gtp-copy { line-height: 1.4; }
+.gtp-settings .gtp-category .gtp-copy small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.gtp-settings .gtp-nav {
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+}
+.gtp-settings .settingBoxBack svg { color: #79b3ff; width: 26px; height: 26px; }
+.gtp-settings .settingBoxClose svg {
+    box-sizing: content-box;
+    border-radius: 50%;
+    padding: 7px;
+    width: 16px;
+    height: 16px;
+    color: #c6cbd6;
+    background: #2b2e39;
+}
+.gtp-settings .settingBoxMain {
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
-    overscroll-behavior-y: contain;
- }
- .settingBoxHeader {
-    height: 5%;
-    background-color: #000;
+    padding: 16px 16px 20px;
+    scrollbar-width: thin;
+    scrollbar-color: #515663 transparent;
+    scroll-padding-block: 14px;
+}
+.gtp-settings .settingBoxMain.gtpDragging { cursor: grabbing; user-select: none; }
+.gtp-settings .gtp-list {
+    background: var(--card);
+    border-radius: 18px;
+    overflow: hidden;
+}
+.gtp-settings .gtp-row {
+    width: 100%;
+    min-width: 0;
+    min-height: 51px;
+    display: flex;
+    gap: 12px;
+    text-align: left;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 15px;
+    margin: 0;
+    font-weight: 450;
+    color: var(--ink);
+    position: relative;
+    user-select: none;
+}
+.gtp-settings .gtp-row + .gtp-row::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 15px;
+    height: 1px;
+    background: var(--line);
+    pointer-events: none;
+}
+.gtp-settings .gtp-row .gtp-copy { flex: 1; min-width: 0; }
+.gtp-settings .gtp-copy strong { display: block; font-weight: 550; }
+.gtp-settings .gtp-copy small, .gtp-settings .gtp-meta {
     display: block;
-    font-size: 4em;
-    line-height:2.4em;
-    color: #bbbbbb;
- }
- .settingBoxHeader>span {
-    cursor: pointer;
-    color: #aaa;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+.gtp-settings .gtp-row > svg { color: #8992a5; width: 18px; height: 18px; }
+.gtp-settings .gtp-note { padding: 0 15px 15px; color: var(--muted); font-size: 13px; }
+.gtp-settings .gtp-reloadNotice {
+    flex: none;
+    margin: 0 14px 12px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #20314e;
+    color: #d2e4ff;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+}
+.gtp-settings .gtp-list a.gtp-row { color: var(--ink) !important; text-decoration: none; }
+.gtp-settings .gtp-tile {
+    --icon-size: 62px;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: 25%;
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: linear-gradient(155deg, var(--tile-start), var(--tile-end));
+    box-shadow: inset 0 1px 1px #ffffff52, inset 0 -2px 4px #0001, 0 4px 10px #08133238;
+    color: white;
+    font: normal 30px/1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+    font-size: calc(var(--icon-size) * .52) !important;
+}
+.gtp-settings .gtp-tile svg { width: 58%; height: 58%; }
+.gtp-settings .gtp-theme { --tile-start: #55afff; --tile-end: #4051ea; }
+.gtp-settings .gtp-kanban { --tile-start: #39dfa9; --tile-end: #008880; }
+.gtp-settings .gtp-art { --tile-start: #ffa75b; --tile-end: #fc485d; }
+.gtp-settings .gtp-voice { --tile-start: #ff6389; --tile-end: #da2364; }
+.gtp-settings .gtp-names { --tile-start: #b17cff; --tile-end: #7946dc; }
+.gtp-settings .gtp-cache { --tile-start: #48d3f9; --tile-end: #0876d8; }
+.gtp-settings .gtp-display { --tile-start: #7c82ff; --tile-end: #4145b3; }
+.gtp-settings .gtp-lang { --tile-start: #38d6ce; --tile-end: #00869c; }
+.gtp-settings .gtp-about { --tile-start: #a0abbc; --tile-end: #525f7a; }
+.gtp-settings .gtp-plugin { --tile-start: #526984; --tile-end: #26354e; }
+.gtp-settings .gtp-hero {
+    padding: 17px 15px;
+    background: linear-gradient(115deg, #243655, #202637 86%) !important;
+    gap: 14px;
+}
+.gtp-settings .gtp-hero .gtp-copy strong { font-size: 17px; font-weight: 650; }
+.gtp-settings .gtp-hero .gtp-copy small { color: #c0cee3; }
+.gtp-settings#gtp-themePicker .settingBoxMain > .gtp-list { background: transparent; overflow: visible; }
+.gtp-settings #gtp-themeChoices h3 {
+    margin: 0 10px 8px;
+    color: var(--muted);
+    font: 600 13px/1.5 -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px !important;
+}
+.gtp-settings #gtp-themeChoices .gtp-list + h3 { margin-top: 22px; }
+.gtp-settings .gtp-themeChoice[aria-pressed=true] {
+    background: #448cff18 !important;
+    color: #9cc7ff !important;
+    font-weight: 600;
+}
+.gtp-settings .gtp-themeChoice[aria-pressed=true]::before {
+    content: "";
+    width: 8px;
+    height: 15px;
+    border: solid #7bb5ff;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    flex: none;
+    margin: 0 5px 0 0;
+    order: 1;
+}
+.gtp-settings select option { background: var(--card); color: var(--ink); }
+.gtp-settings .gtp-value { color: #8dbcff; font-size: 18px !important; font-style: normal; font-weight: 500; }
+.gtp-settings .gtp-uninstall, .gtp-settings .gtp-removeTheme .gtp-value { color: #ff9c9f !important; }
+.gtp-settings .gtp-fieldSelect {
+    min-width: 0;
+    max-width: 50%;
+    min-height: 36px;
+    color: #8dbcff !important;
+    font-size: 16px !important;
+    text-align: right;
+}
+.gtp-settings .gtp-row:not(.gtp-columnRow):has(:disabled) { opacity: .65; }
+.gtp-settings .gtp-appError { color: #ff9c9f; margin: 10px 6px; }
+.gtp-settings .gtp-custom :is(button, input, select, textarea) { max-width: 100%; }
+.gtp-settings .gtp-switch {
+    appearance: none;
+    -webkit-appearance: none;
     position: relative;
-    float: right;
- }
- .settingBoxFooter {
-    /* 原来 height:100% 会把页脚整个顶出屏幕，改由 flex 自适应 */
-    flex: 0 0 auto;
-    background-color: #000;
-    color: #bbb;
-    font-size: 3em;
- }
- .settingBoxFooter>a {
+    flex: none;
+    width: 47px;
+    height: 28px;
+    border-radius: 18px;
+    background: #545967 !important;
+    transition: background-color .17s;
+}
+.gtp-settings .gtp-switch::before {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 3px #090e2850;
+    transition: transform .18s ease-out;
+}
+.gtp-settings .gtp-switch:checked { background: var(--blue) !important; }
+.gtp-settings .gtp-switch:checked::before { transform: translateX(19px); }
+.gtp-settings .gtp-number {
+    width: 86px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    background: #131620;
+    border-radius: 10px;
+    padding-right: 10px;
+    gap: 5px;
+    color: #b3bccb;
+    font-size: 13px !important;
+    white-space: nowrap;
+    font-style: normal;
+}
+.gtp-settings .gtp-number input {
+    min-width: 0;
+    width: 100%;
+    height: 36px;
+    color: #90c1ff !important;
+    font-size: 16px !important;
+    text-align: right;
+    border-radius: 9px;
+    font-variant-numeric: tabular-nums;
+}
+.gtp-settings .gtp-columnRow { gap: 6px; }
+.gtp-settings .gtp-stepper {
+    display: flex;
+    flex: none;
+    align-items: center;
+    background: #131620;
+    border-radius: 12px;
+}
+.gtp-settings .gtp-stepper button {
+    width: 44px;
+    height: 44px;
+    font-size: 22px !important;
+    line-height: 1;
+    color: #90c1ff !important;
+    border-radius: 12px;
+}
+.gtp-settings .gtp-stepper button:active { background: #ffffff18 !important; }
+.gtp-settings .gtp-stepper button:disabled { opacity: .32; cursor: default; }
+.gtp-settings .gtp-stepper input {
+    appearance: textfield;
+    width: 36px;
+    height: 44px;
+    text-align: center;
+    font-size: 16px !important;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink) !important;
+}
+.gtp-settings .gtp-stepper input::-webkit-inner-spin-button,
+.gtp-settings .gtp-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.gtp-settings .gtp-cacheBody { padding: 15px; }
+.gtp-settings .gtp-cacheInfo { font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.gtp-settings #KanbanPreloadNote { white-space: pre-line; }
+.gtp-settings .gtp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 13px 0; }
+.gtp-settings .gtp-actions input {
+    flex: 1 1 auto;
+    min-height: 42px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 8px;
+    font-size: 14px !important;
+    font-weight: 600;
+    border-radius: 11px;
+    background: #303440 !important;
+}
+.gtp-settings .gtp-actions #KanbanPreload { flex-basis: 100%; color: white !important; background: #216bd6 !important; }
+.gtp-settings .gtp-actions #KanbanCacheClearAll { color: #ff9b9c !important; }
+.gtp-settings .gtp-actions input:disabled { opacity: .66; cursor: progress; }
+.gtp-settings .gtp-language input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.gtp-settings .gtp-language svg { visibility: hidden; color: #78b6ff; width: 22px; height: 22px; }
+.gtp-settings .gtp-language input:checked + svg { visibility: visible; }
+.gtp-settings .gtp-language:focus-within { outline: 2px solid var(--blue); outline-offset: -2px; }
+.gtp-settings .gtp-text { color: var(--muted); margin: 6px 4px; }
+@media (hover: hover) {
+    .gtp-settings .gtp-row:hover, .gtp-settings .gtp-nav:hover { background-color: #ffffff0b !important; }
+    .gtp-settings .gtp-actions input:hover, #settingIconBox:hover { filter: brightness(1.14); }
+}
+.gtp-settings .gtp-row:active, .gtp-settings .gtp-nav:active { background-color: #ffffff14 !important; }
+.gtp-settings .gtp-actions input:active, #settingIconBox:active { transform: scale(.97); }
+
+/* A self-contained wallpaper and a dock that stays reachable as more apps register. */
+.gtp-settings#appBox {
+    container-type: size;
+    background:
+        radial-gradient(ellipse 139% 69% at 118% 109%, #09132c 45%, #153366 71%, #296498 83%, #5daacb 91%, transparent 91.4%),
+        radial-gradient(ellipse 138% 62% at -22% 99%, #142455 44%, #264b89 75%, #547ec7 91%, #87b7fe 99.6%, transparent 100%),
+        radial-gradient(ellipse 95% 48% at 99% 76%, #ffbb8b 0%, #e87f9c 45%, transparent 100%),
+        radial-gradient(ellipse 115% 78% at 0 35%, #315f9f, transparent 92%),
+        linear-gradient(153deg, #0c1a38 3%, #283f80 36%, #785ea7 62%, #f3ad9a 90%);
+}
+.gtp-settings#appBox .settingBoxHeader {
+    display: flex;
+    justify-content: center;
+    padding: clamp(35px, 7cqh, 65px) 0 clamp(20px, 5cqh, 48px);
+    background: transparent;
     position: relative;
-    color: #bbb;
- }
+}
+.gtp-settings#appBox .gtp-title {
+    padding: 0;
+    gap: 2px;
+    color: white;
+    font-weight: 500;
+    text-shadow: 0 2px 10px #07162d48;
+}
+.gtp-settings#appBox .settingBoxClose { position: absolute; right: 12px; top: 10px; }
+.gtp-settings#appBox .settingBoxClose svg { color: white; background: #ffffff20; }
+.gtp-settings .gtp-clock {
+    font-size: clamp(46px, 10cqh, 80px);
+    line-height: 1.13;
+    font-weight: 350;
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
+}
+.gtp-settings .gtp-date { font-size: 15px; line-height: 1.55; }
+.gtp-settings#appBox .settingBoxMain {
+    scrollbar-color: #ffffff65 transparent;
+    padding: 9px 14px 20px;
+    mask-image: linear-gradient(transparent, black 8px, black calc(100% - 14px), transparent);
+}
+.gtp-settings .gtp-appGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(14px, 3cqh, 28px) 0;
+    width: 100%;
+}
+.gtp-settings .gtp-app {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    min-width: 0;
+    width: 100%;
+    padding: 3px 1px;
+    gap: 7px;
+    text-align: center;
+    border-radius: 17px;
+    font-size: 13px !important;
+    font-weight: 550;
+    line-height: 1.32;
+    color: white !important;
+}
+.gtp-settings .gtp-appName {
+    max-width: 100%;
+    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 4px #05163cbb, 0 0 10px #0b16365c;
+}
+.gtp-settings .gtp-app .gtp-tile {
+    --icon-size: clamp(52px, 16cqw, 66px);
+    transition: transform .15s ease-out, filter .15s ease-out;
+}
+.gtp-settings .gtp-app:active .gtp-tile { transform: scale(.9); filter: brightness(.86); }
+.gtp-settings .gtp-dock {
+    flex: none;
+    width: auto;
+    background: linear-gradient(145deg, #c9eaff34, #aec7f018), #0c183749;
+    margin: 0 14px 17px;
+    padding: 13px 0 10px;
+    border: 1px solid #ffffff3b;
+    border-radius: 28px;
+    box-shadow: inset 0 1px #ffffff12, 0 6px 22px #00143f24;
+}
+@media (hover: hover) {
+    .gtp-settings .gtp-app:hover:not(:active) .gtp-tile { transform: translateY(-2px); filter: brightness(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gtp-settings .gtp-switch, .gtp-settings .gtp-switch::before, .gtp-settings .gtp-app .gtp-tile { transition: none; }
+}
+@media (max-width: 540px), (pointer: coarse) and (max-device-width: 940px) {
+    .gtp-settings.settingBox {
+        inset: var(--gtp-view-inset, 0);
+        width: auto;
+        height: auto;
+        max-height: 100%;
+        border: 0;
+        border-radius: 0;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        box-shadow: none;
+    }
+    .gtp-settings .settingBoxMain { padding-inline: 14px; }
+    .gtp-settings .gtp-row { min-height: 54px; }
+    .gtp-settings .gtp-hero { padding-block: 15px; }
+}
+@container (max-height: 550px) {
+    .gtp-settings#appBox .settingBoxHeader { padding: 15px 0 8px; min-height: 52px; }
+    .gtp-settings .gtp-clock { font-size: 36px; }
+    .gtp-settings .gtp-date { font-size: 13px; }
+    .gtp-settings .gtp-dock { margin-bottom: 8px; padding-block: 7px; }
+    .gtp-settings .gtp-app .gtp-tile { --icon-size: 46px; }
+    .gtp-settings .gtp-app { gap: 4px; }
+}
+@container (min-width: 545px) {
+    .gtp-settings .gtp-appGrid:not(.gtp-dock) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .gtp-settings .gtp-dock { width: 340px; align-self: center; }
+}
+@media (max-height: 490px) {
+    .gtp-settings .settingBoxHeader { min-height: 48px; padding-block: 3px; align-items: center; }
+    .gtp-settings .settingBoxHeader .gtp-title { flex-direction: row; justify-content: center; padding: 0; font-size: 16px !important; }
+    .gtp-settings#appBox .gtp-title { gap: 14px; }
+    .gtp-settings .gtp-title .gtp-tile { --icon-size: 30px; }
+    .gtp-settings .settingBoxMain { padding-top: 8px; }
+}
+
+/* A single dialog with two independently scrolling panes. */
+.gtp-settings.settingBox.gtp-split {
+    --rail: clamp(218px, 34%, 300px);
+    width: min(880px, 100% - 36px);
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.gtp-settings.gtp-split .settingBoxHeader {
+    grid-area: 1 / 1 / 2 / -1;
+    grid-template-columns: 48px calc(var(--rail) - 48px) minmax(0, 1fr) 52px;
+    padding: 8px 0;
+    gap: 0;
+    align-items: center;
+    border-bottom: 1px solid #ffffff0e;
+    box-shadow: none;
+}
+.gtp-settings.gtp-split .settingBoxHeader::before {
+    content: attr(data-gtp-section);
+    grid-area: 1 / 2;
+    font-size: 16px;
+    font-weight: 650;
+    padding-right: 8px;
+    line-height: 1.3;
+}
+.gtp-settings.gtp-split .settingBoxBack { grid-area: 1 / 1; justify-self: center; }
+.gtp-settings.gtp-split .gtp-title { grid-area: 1 / 3; margin-left: 48px; }
+.gtp-settings.gtp-split .settingBoxClose { grid-area: 1 / 4; }
+.gtp-settings.gtp-split .settingBoxMain { grid-area: 2 / 2; padding: 18px; }
+.gtp-settings.gtp-split .gtp-reloadNotice { grid-area: 3 / 2; margin: 0 18px 14px; }
+.gtp-settings .gtp-sidebar {
+    grid-area: 2 / 1 / -1 / 2;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 14px 10px;
+    background: #191c26;
+    border-right: 1px solid #ffffff12;
+    scrollbar-width: thin;
+    scrollbar-color: #515663 transparent;
+}
+.gtp-settings .gtp-sidebar .gtp-list { background: none; border-radius: 0; }
+.gtp-settings .gtp-sidebar .gtp-category {
+    min-height: 54px;
+    padding: 8px 11px;
+    gap: 11px;
+    border-radius: 12px;
+}
+.gtp-settings .gtp-sidebar .gtp-category + .gtp-category { margin-top: 3px; }
+.gtp-settings .gtp-sidebar .gtp-category::after,
+.gtp-settings .gtp-sidebar .gtp-category > svg { display: none; }
+.gtp-settings .gtp-sidebar .gtp-category[aria-current="page"] {
+    background: #285db8 !important;
+    color: #fff !important;
+}
+.gtp-settings .gtp-sidebar .gtp-category[aria-current="page"] small { color: #e3efff; }
+.gtp-settings .gtp-sidebar .gtp-category .gtp-copy small { -webkit-line-clamp: 1; }
+@media (pointer: coarse), (max-width: 940px) {
+    .gtp-settings.settingBox.gtp-split {
+        inset: var(--gtp-view-inset, 0);
+        width: auto;
+        height: auto;
+        max-height: 100%;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+@media (max-height: 490px) {
+    .gtp-settings.gtp-split .settingBoxHeader { padding-block: 4px; }
+    .gtp-settings.gtp-split .settingBoxHeader::before { font-size: 14px; }
+    .gtp-settings.gtp-split .settingBoxMain { padding: 12px 14px; }
+    .gtp-settings.gtp-split .gtp-reloadNotice { margin: 0 14px 10px; }
+    .gtp-settings.gtp-split .gtp-sidebar { padding: 8px; }
+    .gtp-settings .gtp-sidebar .gtp-category { min-height: 44px; padding: 6px 10px; font-size: 14px !important; }
+    .gtp-settings .gtp-sidebar .gtp-category .gtp-tile { --icon-size: 28px; }
+    .gtp-settings .gtp-sidebar .gtp-category .gtp-copy small { display: none; }
+}
+@media (max-height: 340px) {
+    .gtp-settings.gtp-split .settingBoxHeader { padding-block: 1px; }
+    .gtp-settings.gtp-split .gtp-sidebar { padding-block: 4px; }
+    .gtp-settings .gtp-sidebar .gtp-category + .gtp-category { margin-top: 0; }
+    .gtp-settings.gtp-split .settingBoxMain .gtp-row { min-height: 48px; }
+}
 `
     , CharCssPC = `
-.col-sm-2.fyg_lh60{
-    width:33%;
+/* Scope the card grid to its AJAX list. Other col-sm-* rows belong to the game. */
+.gtp-game .row > .row { margin-inline: 0; }
+.gtp-game #backpacks > .dropup.btn {
+    height: auto !important;
+    min-height: 60px;
+    white-space: normal;
+    margin: 5px 0 !important;
 }
-.col-sm-2.fyg_tl.fyg_lh60{
-    width:16%;
+.gtp-game #backpacks > .dropup > .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(140px, auto) minmax(0, 2fr);
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
 }
-.col-sm-8{
-    width:50%;
+.gtp-game #backpacks > .dropup > .row::before,
+.gtp-game #backpacks > .dropup > .row::after { display: none; }
+.gtp-game #backpacks > .dropup > .row > [class*="col-sm-"] {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    line-height: 1.5;
+    text-indent: 0 !important;
+    overflow-wrap: anywhere;
 }
-.HeadFG {
-    height:50px;
-    width:50px;
-}
+.gtp-game #backpacks .dropup .progress { margin: 4px 0 0; }
+.gtp-game #backpacks .dropup .progress-bar { white-space: nowrap; }
+.gtp-game .HeadFG { width: 48px; height: 48px; object-fit: contain; vertical-align: middle !important; }
+.gtp-game :is(#carding > .row > img, img#CGimg) { max-width: 100%; height: auto; }
 `
-    , CharCssPhone = `
-.col-sm-2.fyg_lh60{
-    width:33%;
+    , CharCssPhone = CharCssPC + `
+.gtp-game .gtp-statToggle { display: none; }
+.gtp-game #carding .text-info.fyg_lh60 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 8px;
+    line-height: 1.5;
 }
-.col-sm-2.fyg_tl.fyg_lh60{
-    width:16%;
+.gtp-game #carding .text-info.fyg_lh60 > span:first-child { font-size: clamp(24px, 2.6vw, 32px) !important; }
+.gtp-game #carding .col-xs-4 .with-padding { padding-inline: 2px; font-size: 13px; }
+.gtp-game #carding .fyg_tc > .btn.fyg_colpzbg.fyg_mp3 {
+    width: min(60px, 25% - 6px) !important;
+    height: 86px !important;
 }
-.col-sm-8{
-    width:50%;
-}
-.HeadFG {
-    height:50px;
-    width:50px;
+.gtp-game #carding .fyg_tc > .btn.fyg_colpzbg img { height: auto; }
+@media (max-width: 991px) {
+    .gtp-game #backpacks > .dropup > .row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .gtp-game #backpacks > .dropup > .row > .col-sm-8 { grid-column: 1 / -1; }
+    .gtp-game #backpacks > .dropup.btn { padding: 10px 12px; border-radius: 12px; }
+    .gtp-game #backpacks .dropup .col-sm-2.fyg_tl { text-align: right; }
+    .gtp-game #backpacks .dropup .fyg_f24 { font-size: 18px; }
+    .gtp-game .HeadFG { height: 36px; width: 36px; }
+    .gtp-game #carding .fyg_tl > .with-padding { margin: 0 0 4px; padding: 6px 8px; }
+    .gtp-game #carding > .row > img { max-height: 24vh; object-fit: contain; }
+    .gtp-game #carding .gtp-statToggle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        min-height: 44px;
+        margin-top: 6px;
+        padding: 8px;
+        text-align: left;
+        background: transparent;
+        color: var(--gtp-blue, #245dad);
+        border: 0;
+        border-top: 1px solid var(--gtp-border, #ddd);
+        font-weight: 600;
+        touch-action: manipulation;
+    }
+    .gtp-game .gtp-statToggle::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        margin: 0 6px 4px;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+    .gtp-game .gtp-statToggle[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 6px; }
+    .gtp-game .gtp-statToggle[aria-expanded=false] + .fyg_tl { display: none; }
+    .gtp-game .nav-justified {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-bottom: 4px;
+    }
+    .gtp-game .nav-justified > li { display: block; width: auto; }
+    .gtp-game .nav-justified > li > a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        height: 100%;
+        padding: 6px 1px;
+        margin: 0;
+        white-space: normal;
+        font-size: clamp(13px, 4vw, 16px);
+    }
 }
 `
     , PKCssPC = `
-.col-md-6>.alert{
-    height: 100%;
-}
-.col-md-6>.alert>.row>.col-md-7{
-    height: 100%;
+.gtp-game #pk_text .col-md-6 > .alert,
+.gtp-game #pk_text .col-md-6 > .alert > .row > .col-md-7 { height: 100%; }
+`
+    , PKCssPhone = PKCssPC + `
+@media (max-width: 991px) {
+    .gtp-game #pklist > .row.panel-body {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 8px 0;
+        margin: 0;
+    }
+    .gtp-game #pklist > .row.panel-body::before,
+    .gtp-game #pklist > .row.panel-body::after { display: none; }
+    .gtp-game #pklist > .row.panel-body > div { width: auto; min-width: 0; padding: 0; }
+    .gtp-game #pklist > .row.panel-body:has(.btn-block) { grid-template-columns: 1fr; }
+    .gtp-game #pklist .btn-block.fyg_lh30 { line-height: 1.6; padding: 10px 6px; }
+    .gtp-game #pklist span.fyg_lh60 { font-size: 24px !important; line-height: 1.55; }
+    .gtp-game #pklist .alert { margin-bottom: 4px; }
+    .gtp-game #pk_text img { max-width: 100%; height: auto; }
+    .gtp-game #pk_text .col-md-6 > .alert { height: auto; }
 }
 `
-    , PKCssPhone = `
-.col-md-6>.alert{
-    height: 100%;
-}
-.col-md-6>.alert>.row>.col-md-7{
-    height: 100%;
-}
-`
-    , GTPCssCommon = `
+    , GTPCssCommon = () => {
+        const iconSize = useMobileLayout ? 'clamp(44px, 13vmin, 56px)' : Math.floor(MGRConf.IconSize) + 'px';
+        const iconLine = useMobileLayout ? '1.1' : (Math.floor(MGRConf.IconSize * 3.1 / 5) - 1) + 'px';
+        return `
 /* 仓库装备图标大小与背景适配 Icon Size & Background Fit
    注意：4.x 主题包的 Style.dfbacksize / eqbacksize 存放的是「整条声明」
    （形如 "background-size:100% 100%;"），必须取出其值再拼装，
    否则会生成 background-size:background-size:100% 100%; 这种非法声明，
    浏览器整条丢弃，图标背景与稀有度边框就会失效。 */
 .btn.fyg_mp3 {
-    width:${Math.floor(MGRConf.IconSize)}px !important;
-    height:${Math.floor(MGRConf.IconSize)}px !important;
-    line-height:${Math.floor(MGRConf.IconSize * 3.1 / 5) - 1}px;
+    width:${iconSize} !important;
+    height:${iconSize} !important;
+    line-height:${iconLine};
     background-size:${cssDeclValue(nowTheme.Style.dfbacksize)};
 }
 .btn.fyg_tr.fyg_mp3 {
@@ -5234,17 +6438,17 @@ input[type=checkbox]:checked::before {
     height: 40px !important;
 }
 .btn.fyg_colpzbg.fyg_mp3 {
-    width:${Math.floor(MGRConf.IconSize)}px !important;
-    height:${Math.floor(MGRConf.IconSize)}px !important;
+    width:${iconSize} !important;
+    height:${iconSize} !important;
     background-size:${cssDeclValue(nowTheme.Style.eqbacksize)};
 }
 .img-rounded {
-    width:${Math.floor(MGRConf.IconSize)}px;
-    height:${Math.floor(MGRConf.IconSize)}px;
+    width:${iconSize};
+    height:${iconSize};
 }
 .smallcardimg {
-    width:${Math.floor(MGRConf.IconSize)}px;
-    height:${Math.floor(MGRConf.IconSize)}px;
+    width:${iconSize};
+    height:${iconSize};
 }
 .btn.fyg_colpzbg.fyg_colpz01.fyg_mp3.fyg_tc,
 .btn.fyg_colpzbg.fyg_colpz02.fyg_mp3.fyg_tc,
@@ -5255,119 +6459,195 @@ input[type=checkbox]:checked::before {
     height: 100px !important;
     line-height: 24px;
 }
-`
-    , GTPCssPC = `
-`
+/* Keep inline equipment counters inside the icon, even for the two-line variants. */
+.gtp-game :is(#beachall, #wares, #backpacks) .btn.fyg_colpzbg.fyg_mp3 {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    line-height: 1.1;
+    padding: 2px;
+    color: white;
+    text-shadow: 0 1px 2px #111, 0 0 3px #111, 0 0 5px #111;
+}
+.gtp-game :is(#beachall, #wares, #backpacks) .btn.fyg_colpzbg.fyg_mp3 :is(h4, .fyg_f18) {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.1;
+}
+.gtp-game #carding .btn.fyg_mp3 img { max-width: 100%; max-height: 60px; object-fit: contain; }
+`;
+    }
+    , inventoryGrid = '.gtp-game :is(#wares, #beachall, #backpacks > .alert-success):has(> .btn.fyg_colpzbg.fyg_mp3)'
     , GTPCssPhone = `
 /* 移动视图样式适配 Mobile Layout Style */
-select, body, h4, h5, i, .fyg_f14, h3, button, input, span, .panel-body, .col-sm-8 {
-    font-size: 28px !important;
+.gtp-game {
+    width: 100% !important;
+    max-width: 1200px;
+    box-sizing: border-box;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             calc(64px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    overflow-wrap: anywhere;
 }
-h2, .panel-heading, .fyg_f18, .col-sm-2.fyg_lh60 {
-    font-size: 32px !important;
+.gtp-game .row { margin-inline: 0; }
+.gtp-game :is(.modal-dialog, .dropdown-menu), .modal .modal-dialog {
+    max-width: calc(100vw - 24px);
+    margin-inline: auto;
 }
-.col-sm-2.fyg_lh60[style='text-align: left;'] {
-    width: 180px;
-    white-space: pre-wrap;
+.gtp-game :is(.btn, .dropdown-menu > li > a, .label, .fyg_nw) { white-space: normal; }
+.gtp-game :is(.btn, input, select, textarea, img) { max-width: 100%; }
+.gtp-game .btn.fyg_mp3:not(.fyg_colpzbg):is(.fyg_tc, .fyg_tr, .fyg_tl) {
+    max-width: calc(100% - 6px);
+    min-height: 44px;
+    height: auto !important;
+    line-height: 1.5;
 }
-.text-info.fyg_f24.fyg_lh60>span, .text-info.fyg_f24, .col-sm-2.fyg_lh60[style='text-align: left;']>span {
-    font-size: 48px !important;
-}
-.progress {
-    height: 24px !important;
-}
-div[class*='progress-bar'] {
-    font-size: 26px !important;
-    line-height: 24px;
-}
-p {
-    font-size: 26px !important;
-}
-div[class='btn'], div[class='btn btn-primary'], .with-padding.bg-special.fyg_f14, .icon.icon-diamond {
-    font-size: 24px !important;
-}
-.btn.btn-block.dropdown-toggle.fyg_lh30 {
-    font-size: 18px !important;
-}
-button[onclick*='b_forcbs('] {
-    white-space: pre-wrap;
-}
-.img-rounded, .smallcardimg {
-    height: 100px;
-    width: 100px;
-}
-.btn.fyg_mp3 {
-    width:${Math.floor(MGRConf.IconSize * 2)}px !important;
-    height:${Math.floor(MGRConf.IconSize * 2)}px !important;
-    line-height:${Math.floor(MGRConf.IconSize * 1.2) - 1}px;
-}
-.btn.fyg_colpzbg.fyg_mp3 {
-    width:${Math.floor(MGRConf.IconSize * 2)}px !important;
-    height:${Math.floor(MGRConf.IconSize * 2)}px !important;
-}
-.fyg_tc>.btn.fyg_colpzbg.fyg_mp3.fyg_tc {
-    width: 120px !important;
-    height: 160px !important;
-    line-height: 42px;
-}
-.btn.btn-primary.btn-group.dropup {
-    height: 160px !important;
-}
-.HeadFG {
-    height: 100px;
-    width: 100px;
-}
-`
-    , KanbanCssCommon = `
-.Kanban.Spine#Canvas {
-    display: block;
-}
-`
-    , KanbanCssPC = `
-.Kanban.Spine#Main {
-    width:${3.65 * Math.floor(MGRConf.KanbanSize)}px;
-    height:${3.05 * Math.floor(MGRConf.KanbanSize)}px;
-
-}
-.Kanban.Spine#Canvas {
-    width:${3.6 * Math.floor(MGRConf.KanbanSize)}px;
-    height:${3 * Math.floor(MGRConf.KanbanSize)}px;
-}
-.Kanban.Image#Main {
-    width:${3.6 * Math.floor(MGRConf.KanbanSize)}px;
-    height:${3 * Math.floor(MGRConf.KanbanSize)}px;
-}
-/* 图片看板娘按 MGRConf.KanbanSize% + object-fit:contain，配合画布的 flex 居中，
-   立绘既不会撑破 bg，又能随「看板娘大小」一起缩放。 */
-.Kanban.Image#Canvas {
-    overflow: hidden;
-	display: flex;
-    justify-content: center;   /* 水平居中 */
+.gtp-game p:is(.with-padding, .alert):has(> .pull-right) {
+    display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+    border-radius: 7px;
+    line-height: 1.55;
 }
-.Kanban.Image#Image {
-    width: ${imageKanbanResize()}%;
-    height: ${imageKanbanResize()}%;
-    object-fit: contain;
-    object-position: center bottom;
-    display: block;
+.gtp-game p:is(.with-padding, .alert) > .pull-right {
+    order: 1;
+    margin-left: auto;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
+.gtp-game .gtp-game-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+.gtp-game .gtp-game-nav > .btn {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 6px 3px;
+    margin: 0;
+    line-height: 1.35;
+}
+@media (max-width: 991px) {
+    .gtp-game { font-size: 14px; line-height: 1.55; }
+    .gtp-game .panel { border-radius: 12px; margin-bottom: 12px; }
+    .gtp-game .panel-heading {
+        border-radius: 11px 11px 0 0;
+        padding: 10px 12px;
+        font-size: 16px;
+    }
+    .gtp-game .panel-heading:not(:first-child) { border-radius: 0; }
+    .gtp-game .panel-body { padding: 10px; border-radius: inherit; }
+    .gtp-game .panel-heading + .panel-body { border-top-left-radius: 0; border-top-right-radius: 0; }
+    .gtp-game .row > [class*="col-md-"] { padding-inline: 0; }
+    .gtp-game .panel-body[style*="letter-spacing"] { letter-spacing: normal !important; }
+    .gtp-game .alert { padding: 10px; border-radius: 9px; margin-bottom: 10px; }
+    .gtp-game hr { margin: 12px 0; }
+    .gtp-game :is(.fyg_f18, input, select, textarea) { font-size: 16px; }
+    .gtp-game .fyg_f24 { font-size: 20px; }
+    .gtp-game .fyg_lh40 { line-height: 1.75; }
+    .gtp-game .btn:not(.fyg_mp3, .dropup) {
+        min-height: 44px;
+        border-radius: 8px;
+        touch-action: manipulation;
+    }
+    .gtp-game .btn-lg { line-height: 1.5; font-size: 16px; }
+    .gtp-game .btn-group > .btn { float: none; margin: 0; }
+    .gtp-game .input-group :is(input, .btn) { min-height: 44px; white-space: nowrap; }
+    .gtp-game .panel-heading:has(.btn-group, .pull-right) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 14px;
+    }
+    .gtp-game .panel-heading .btn-group { max-width: 100%; }
+    .gtp-game .panel-heading .btn-group .btn { width: 100%; padding: 8px; }
+    .gtp-game #xydiv .fyg_mp8 { margin: 7px 0; padding: 10px; }
+    .gtp-game #xydiv > .row { clear: both; padding-top: 2px; }
+    .gtp-game :is(#bssc > .row, #gifsall > .row, #gemd .row.fyg_tc) {
+        display: grid;
+        gap: 6px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .gtp-game :is(.nav-justified, #bssc > .row, #gifsall > .row, #gemd .row.fyg_tc)::before,
+    .gtp-game :is(.nav-justified, #bssc > .row, #gifsall > .row, #gemd .row.fyg_tc)::after { display: none; }
+    .gtp-game :is(#bssc > .row, #gifsall > .row, #gemd .row.fyg_tc) > div {
+        width: auto;
+        min-width: 0;
+        padding: 0;
+    }
+    .gtp-game #bssc .col-sm-6, .gtp-game #gemd .row.fyg_tc > .col-sm-12 { grid-column: 1 / -1; }
+    .gtp-game #bssc .btn { padding: 8px 2px; height: 100%; }
+    .gtp-game #gifsall > .row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .gtp-game #gifsall .btn { padding: 4px 1px; line-height: 1.55; }
+    .gtp-game #gemd .alert.fyg_lh30 { margin: 0; line-height: 1.7; height: 100%; }
+    .gtp-game #gemd .panel .panel-body { padding: 6px; }
+    .gtp-game #gemd .col-sm-8.fyg_tr { text-align: left; }
+}
+/* The mobile host owns the rendered size, including on large screens.
+   Use the stable viewport height to avoid jumps when browser toolbars retract. */
+#Main.Kanban {
+    --gtp-board-width: min(50vw, 42vh, 300px);
+    width: var(--gtp-board-width) !important;
+    height: calc(var(--gtp-board-width) * 5 / 6) !important;
+}
+@supports (height: 1svh) {
+    #Main.Kanban { --gtp-board-width: min(50vw, 42svh, 300px); }
+}
+#Main.Kanban.Model3D { height: calc(var(--gtp-board-width) * 43 / 42) !important; }
+#Main.Kanban #Canvas.Kanban { width: 100% !important; height: 100% !important; }
+@media (max-width: 619px) {
+    .gtp-game .gtp-game-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gtp-game .gtp-game-nav > .btn { font-size: 15px; }
+    .gtp-game .panel-heading .btn-group { width: 100%; }
+    .gtp-game #gemd .row.fyg_tc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gtp-game #gifsall > .row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Keep the requested count after rotation. Cap wide cells and center the tracks. */
+.gtp-game { --gtp-icon-columns: ${MGRConf.IconColumns}; }
+${inventoryGrid} {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(var(--gtp-icon-columns), minmax(0, min(24vmin, 96px)));
+    justify-content: center;
+    gap: clamp(2px, 7.5vmin / var(--gtp-icon-columns), 8px);
+}
+${inventoryGrid}::before, ${inventoryGrid}::after { position: absolute; }
+${inventoryGrid} > br { display: none; }
+${inventoryGrid} > :not(.btn.fyg_mp3) { grid-column: 1 / -1; }
+/* Stacked items (.fyg_tc) can precede the equipment in the same backpack. */
+.gtp-game #backpacks > .alert-success > :nth-child(1 of .btn.fyg_colpzbg.fyg_mp3:not(.fyg_tc)) {
+    grid-column-start: 1;
+}
+${inventoryGrid} > .btn.fyg_mp3 {
+    box-sizing: border-box;
+    margin: 0;
+    padding: clamp(0px, 10cqi / var(--gtp-icon-columns) - 2px, 2px);
+    font-size: clamp(9px, 35cqi / var(--gtp-icon-columns), 13px);
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    min-width: 0;
+    min-height: 0;
+    align-self: start;
+}
+${inventoryGrid} > .btn.fyg_mp3 :is(h4, .fyg_f18) { font-size: inherit; }
 `
-    , KanbanCssPhone = `
-.Kanban.Spine#Main {
-    width:${4.85 * Math.floor(MGRConf.KanbanSize)}px;
-    height:${4.05 * Math.floor(MGRConf.KanbanSize)}px;
-
-}
-.Kanban.Spine#Canvas {
-    width:${4.8 * Math.floor(MGRConf.KanbanSize)}px;
-    height:${4 * Math.floor(MGRConf.KanbanSize)}px;
-}
-/* 图片看板娘：立绘等比缩放并完整放进画布，不超出 bg 画布范围 */
+    , KanbanCss = `
+.Kanban.Spine#Canvas { display: block; }
+${useMobileLayout ? '' : `.Kanban.Image#Main {
+    width: ${3.6 * Math.floor(MGRConf.KanbanSize)}px;
+    height: ${3 * Math.floor(MGRConf.KanbanSize)}px;
+}`}
 .Kanban.Image#Canvas {
+    width: 100%;
+    height: 100%;
     overflow: hidden;
-	display: flex;
-    justify-content: center;   /* 水平居中 */
+    display: flex;
+    justify-content: center;
     align-items: center;
 }
 .Kanban.Image#Image {
@@ -5381,18 +6661,7 @@ button[onclick*='b_forcbs('] {
 
 
 /* CSS Switch */
-let SettingCss, GPTCss, KanbanCss, NightCss, useMobileLayout = false;
-/* 移动视图样式适配 Mobile Layout Style：
-   与 3.10.x 保持一致，由 UA 判定移动端；也可在设置面板中手动开启/关闭。 */
-if (MGRConf.MobileLayout == "checked") {
-    useMobileLayout = true;
-}
-else if (MGRConf.MobileLayout == "") {
-    useMobileLayout = false;
-}
-else {
-    useMobileLayout = (navigator.userAgent.indexOf('Android') > -1 || navigator.userAgent.indexOf('Phone') > -1);
-};
+let SettingCss, GPTCss, NightCss;
 
 /* 夜间模式 Night Mode */
 browserNightMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -5401,27 +6670,119 @@ function nightModeCheck() {
     return MGRConf.AutoNight == "checked" && browserNightMode;
 };
 NightCss = `
-/* 夜间模式 Night Mode */
-body {
-    background-color: ${nowTheme.Style.night.bgcr} !important;
-    color: ${nowTheme.Style.night.textcr} !important;
+/* 夜间模式 Night Mode. Let the active pack supply the base palette.
+   Keep game colors out of settings, third-party apps and the 3D viewer. */
+:root {
+    color-scheme: dark;
+    --gtp-bg: ${nowTheme.Style.night.bgcr};
+    --gtp-panel: ${nowTheme.Style.night.panelcr};
+    --gtp-border: ${nowTheme.Style.night.bordercr};
+    --gtp-text: ${nowTheme.Style.night.textcr};
+    --gtp-link: ${nowTheme.Style.night.linkcr};
+    --gtp-raised: color-mix(in srgb, var(--gtp-panel) 90%, #abbfdc);
+    --gtp-edge: color-mix(in srgb, var(--gtp-border) 80%, #abc2df);
+    --gtp-ink: color-mix(in srgb, var(--gtp-text) 54%, white);
+    --gtp-blue: color-mix(in srgb, var(--gtp-link) 64%, white);
+    --gtp-picked: color-mix(in srgb, var(--gtp-panel) 76%, var(--gtp-link));
 }
-.panel, .panel-body, .panel-heading, .well, .modal-content, .modal-body, .modal-header, .modal-footer,
-.table, .table>tbody>tr>td, .table>thead>tr>th, .dropdown-menu, .alert, .list-group-item {
-    background-color: ${nowTheme.Style.night.panelcr} !important;
-    color: ${nowTheme.Style.night.textcr} !important;
-    border-color: ${nowTheme.Style.night.bordercr} !important;
+html, body { background-color: var(--gtp-bg) !important; color: var(--gtp-text) !important; }
+.gtp-game, .modal, .popover { color: var(--gtp-ink); }
+.gtp-game :is(.btn, .alert) { transition: box-shadow .15s ease; }
+@media (prefers-reduced-motion: reduce) {
+    .gtp-game :is(.btn, .alert) { transition: none; }
+    .gtp-game .progress.active .progress-bar { animation: none; }
 }
-.panel-heading, .modal-header, .modal-footer, .table>thead>tr>th {
-    border-color: ${nowTheme.Style.night.bordercr} !important;
+.gtp-game :is(.panel, .panel-body, .well, .table, .list-group-item),
+.modal :is(.modal-content, .modal-body), .popover, .popover-content, .dropdown-menu {
+    background-color: var(--gtp-panel) !important;
+    color: var(--gtp-ink) !important;
+    border-color: var(--gtp-border) !important;
 }
-.btn-default, .btn.btn-default, input, select, textarea {
-    background-color: ${nowTheme.Style.night.panelcr} !important;
-    color: ${nowTheme.Style.night.textcr} !important;
-    border-color: ${nowTheme.Style.night.bordercr} !important;
+.gtp-game :is(.panel-heading, .panel-footer), .modal :is(.modal-header, .modal-footer),
+.popover-title, .gtp-game .table th, .gtp-game .table-striped > tbody > tr:nth-child(odd) {
+    background-color: var(--gtp-raised) !important;
+    color: var(--gtp-ink) !important;
+    border-color: var(--gtp-border) !important;
 }
-a, .text-primary, .text-info {
-    color: ${nowTheme.Style.night.linkcr} !important;
+:where(.gtp-game, .modal, .popover) :is(hr, th, td, .nav, .nav-secondary > li > a) {
+    border-color: var(--gtp-border) !important;
+}
+:where(.gtp-game, .modal, .popover, .dropdown-menu) a { color: var(--gtp-blue) !important; }
+:where(.gtp-game, .modal) :is(input, textarea, select, .input-group-addon) {
+    color: var(--gtp-ink) !important;
+    background-color: var(--gtp-bg) !important;
+    border-color: var(--gtp-edge) !important;
+}
+:where(.gtp-game, .modal) :is(input, textarea)::placeholder { color: var(--gtp-text); }
+:where(.gtp-game, .modal) :focus-visible { outline: 2px solid var(--gtp-blue); outline-offset: 2px; }
+
+/* Bare ZUI buttons include the navigation, combat actions and card grid.
+   The item buttons carry unique background images and rarity colors. */
+:where(.gtp-game, .modal, .popover) .btn:not(.fyg_mp3) {
+    color: var(--gtp-ink) !important;
+    background-color: var(--gtp-raised) !important;
+    border-color: var(--gtp-edge) !important;
+    text-shadow: none;
+    box-shadow: none;
+}
+:where(.gtp-game, .modal) .btn-primary { --gtp-button: #265ab0; }
+:where(.gtp-game, .modal) .btn-info { --gtp-button: #11647a; }
+:where(.gtp-game, .modal) .btn-success { --gtp-button: #166549; }
+:where(.gtp-game, .modal) .btn-warning { --gtp-button: #8a5014; }
+:where(.gtp-game, .modal) .btn-danger { --gtp-button: #983946; }
+:where(.gtp-game, .modal) .btn:is(.btn-primary, .btn-info, .btn-success, .btn-warning, .btn-danger):not(.fyg_mp3) {
+    color: #fff !important;
+    background-color: var(--gtp-button) !important;
+    border-color: color-mix(in srgb, var(--gtp-button) 70%, white) !important;
+}
+.gtp-game .nav > li:is(.active, :hover) > a, .dropdown-menu > li:is(.active, :hover) > a,
+.gtp-game .table-hover > tbody > tr:hover, .gtp-game .list-group-item.active {
+    color: var(--gtp-ink) !important;
+    background-color: var(--gtp-picked) !important;
+    border-color: var(--gtp-link) !important;
+}
+.gtp-game .label-outline { background-color: transparent !important; color: var(--gtp-blue) !important; }
+.gtp-game .label-info:not(.label-outline) { background-color: #205569; color: #d0faff; }
+.gtp-game .progress { background-color: var(--gtp-bg); }
+.gtp-game .progress-bar { background-color: #295fae; color: white; }
+@media (hover: hover) {
+    :where(.gtp-game, .modal) .btn:not(.fyg_mp3, :disabled, .disabled):hover {
+        box-shadow: inset 0 0 0 1px var(--gtp-blue);
+    }
+}
+:where(.gtp-game, .modal) .btn:not(.fyg_mp3):active { box-shadow: inset 0 0 0 2px var(--gtp-link); }
+
+/* Preserve the meaning of the stat colors on a dark surface. */
+:where(.gtp-game, .modal, .popover) :is(.alert, .hl-gray, .hl-default, .bg-gray, .bg-default, .text-gray, .text-muted, .fyg_colpz01) { --gtp-tone: var(--gtp-text); }
+:where(.gtp-game, .modal, .popover) :is(.alert-primary, .hl-primary, .bg-primary, .text-primary) { --gtp-tone: var(--gtp-blue); }
+:where(.gtp-game, .modal, .popover) :is(.alert-info, .hl-info, .bg-info, .text-info, .fyg_colpz02) { --gtp-tone: #78dae9; }
+:where(.gtp-game, .modal, .popover) :is(.alert-success, .hl-success, .bg-success, .text-success, .fyg_colpz03) { --gtp-tone: #8ddfae; }
+:where(.gtp-game, .modal, .popover) :is(.alert-warning, .hl-warning, .bg-warning, .text-warning, .fyg_colpz04) { --gtp-tone: #ffd087; }
+:where(.gtp-game, .modal, .popover) :is(.alert-danger, .hl-danger, .bg-danger, .text-danger, .fyg_colpz05) { --gtp-tone: #ffaaa1; }
+:where(.gtp-game, .modal, .popover) :is(.alert-special, .hl-special, .bg-special, .text-special, .fyg_colpz06) { --gtp-tone: #cdb3ff; }
+:where(.gtp-game, .modal, .popover) :is(.alert, [class*="hl-"], .bg-gray, .bg-default, .bg-primary, .bg-info, .bg-success, .bg-warning, .bg-danger, .bg-special) {
+    color: var(--gtp-tone, var(--gtp-ink)) !important;
+    background-color: var(--gtp-raised) !important;
+    background-color: color-mix(in srgb, var(--gtp-panel) 90%, var(--gtp-tone, var(--gtp-text))) !important;
+    border-color: color-mix(in srgb, var(--gtp-panel) 68%, var(--gtp-tone, var(--gtp-text))) !important;
+}
+:where(.gtp-game, .modal, .popover) :is(.text-gray, .text-muted, .text-primary, .text-info, .text-success, .text-warning, .text-danger, .text-special,
+    .fyg_colpz01, .fyg_colpz02, .fyg_colpz03, .fyg_colpz04, .fyg_colpz05, .fyg_colpz06) { color: var(--gtp-tone) !important; }
+.gtp-game #carding .btn.fyg_colpzbg { background-color: var(--gtp-raised) !important; text-shadow: none; }
+.gtp-game .btn.fyg_mp3:not(.fyg_colpzbg, [class*="fyg_colpz0"]) {
+    background-color: var(--gtp-panel) !important;
+    color: var(--gtp-ink) !important;
+    border-color: var(--gtp-edge) !important;
+}
+.gtp-game #backpacks > .dropup.btn {
+    background-color: var(--gtp-raised) !important;
+    border-color: var(--gtp-edge) !important;
+    color: var(--gtp-blue) !important;
+}
+.gtp-game #backpacks > .dropup.btn:is([style*="ddddff" i], [style*="221, 221, 255"]) {
+    background-color: var(--gtp-picked) !important;
+    border-color: var(--gtp-link) !important;
+    box-shadow: inset 3px 0 var(--gtp-link);
 }
 `;
 
@@ -5442,7 +6803,7 @@ function nightCssSwitch() {
 
 /* 构建 GTP 全局样式 Build GTP Global CSS（受图标大小 / 移动视图影响） */
 function buildGPTCss() {
-    let css = GTPCssCommon + (useMobileLayout ? GTPCssPhone : GTPCssPC);
+    let css = GTPCssCommon() + KanbanCss + (useMobileLayout ? GTPCssPhone : "");
     if (window.location.href.indexOf("fyg_equip.php") > -1) {
         css += useMobileLayout ? CharCssPhone : CharCssPC;
     };
@@ -5463,16 +6824,46 @@ function themeStyleCss() {
     return `#divkanban:hover, .Kanban#Main:hover {\n    background: url(${bg});\n    background-size: cover;\n}\n`;
 };
 
-if (useMobileLayout) {
-    SettingCss = SettingCssCommon + SettingCssPhone;
-    KanbanCss = KanbanCssCommon + KanbanCssPhone;
-} else {
-    SettingCss = SettingCssCommon + SettingCssPC;
-    KanbanCss = KanbanCssCommon + KanbanCssPC;
-};
+SettingCss = SettingCssCommon;
 GPTCss = buildGPTCss();
 
+/* The game wraps its pages in an inline 1200px container, without a viewport tag.
+   Attach once to the permanent wrapper. AJAX replaces the panels underneath it. */
+function prepareGameLayout() {
+    const home = document.querySelector?.('button.btn-lg[onclick*="fyg_index.php"]');
+    const game = home?.closest?.('body > div') || document.querySelector?.('body > div[style*="1200px"]');
+    if (!game?.classList) { return; }
+    game.classList.add('gtp-game');
+    const nav = home || game.querySelector('.panel-body > div > button.btn.btn-lg');
+    nav?.parentElement?.classList.add('gtp-game-nav');
+    if (useMobileLayout && !document.querySelector('meta[name="viewport" i]')) {
+        const viewport = document.createElement('meta');
+        viewport.name = 'viewport';
+        viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+        document.head.appendChild(viewport);
+    }
+}
+
+/* Keep inventory tabs in reach. Card refreshes replace the stats along with the name. */
+let cardStatsOpen = false;
+function syncCardStats() {
+    if (!useMobileLayout) { return; }
+    const block = document.querySelector?.('.gtp-game #carding > .row > .fyg_tl');
+    if (!block?.querySelector?.('p.with-padding') || block.previousElementSibling?.classList.contains('gtp-statToggle')) { return; }
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'gtp-statToggle';
+    toggle.textContent = SelLang.menu.CardStats;
+    toggle.setAttribute('aria-expanded', String(cardStatsOpen));
+    toggle.addEventListener('click', () => {
+        cardStatsOpen = !cardStatsOpen;
+        toggle.setAttribute('aria-expanded', String(cardStatsOpen));
+    });
+    block.before(toggle);
+}
+
 function insCss() {
+    prepareGameLayout();
     $('head').append(`<style id="GTPCss">${GPTCss}</style>`);
     let themeCss = themeStyleCss();
     if (themeCss) {
@@ -5486,9 +6877,9 @@ insCss();
 
 /* Kanban HTML */
 
-if (!nowTheme.INF.COMP.SpineKanban && !nowTheme.INF.COMP.ImageKanban && MGRConf.Kanban) {
+if (!nowTheme.INF.COMP.Model3DKanban && !nowTheme.INF.COMP.SpineKanban && !nowTheme.INF.COMP.ImageKanban && MGRConf.Kanban) {
     MGRConf.Kanban = "";
-    upLocal(false);
+    upLocal();
     /* 此处早于 insSettingHTML()（设置在 4611 行才插入 DOM），
        #Kanban 复选框可能还不存在，直接 [0].checked 会抛
        TypeError: Cannot set properties of undefined。
@@ -5499,42 +6890,107 @@ if (!nowTheme.INF.COMP.SpineKanban && !nowTheme.INF.COMP.ImageKanban && MGRConf.
     };
     alert(err.code + 'K_MA_001' + err.info + err.K.MA._001);
 };
-/* 图片看板娘使用角色立绘（CharTachie.LeftFG）。
-   与 ImageKanban 的 idle/win/lose 图属同一套路径结构
-   （common + uri[角色] + 文件名 + ext），因此可直接替换。
-   默认启用（无开关）；取不到时返回 null，调用方自动回退到 ImageKanban 自己的图。 */
-function imageKanbanUrl(card) {
-    if (!card) { return null; };
-    let tC = nowTheme.ImageKanban;
-    if (!tC || !tC.uri || !tC.idle) { return null; };
-    let uri = tC.uri[card], fg = tC.idle[card];
-    if (!uri || fg == null) { return null; };
-    return tC.asset.common + uri + fg + tC.asset.ext;
+/* Use the same theme tables for initial display, battle results and the return to idle. */
+function imageKanbanUrl(img, card, kind) {
+    const uri = img?.uri?.[card], file = img?.[kind]?.[card];
+    if (!card || !img?.asset || uri == null || file == null) { return null; }
+    return img.asset.common + uri + file + img.asset.ext;
 };
-/* 图片看板娘的缩放百分比。主题未声明 ImageKanban 时必须可回退，
-   否则模板字符串在拼接样式阶段就会抛异常（与是否真的显示图片看板娘无关）。 */
 function imageKanbanResize() {
-    let a = nowTheme.ImageKanban && nowTheme.ImageKanban.asset;
-    let r = a && a.resize;
-    r = parseFloat(r);
-    return (isNaN(r) || r <= 0) ? 64 : r;
+    const ratio = parseFloat(nowTheme.ImageKanban?.asset?.resize);
+    return Number.isFinite(ratio) && ratio > 0 ? Math.min(ratio, 100) : 64;
 };
-/* 看板娘尺寸：桌面 / 移动两套比例，与原来的 CSS 数值一致 */
+/* Mobile host and canvas follow CSS. Desktop keeps its saved percentage. */
 function kanbanSpineStyle() {
-    let boxy = (MGRConf.MobileLayout == "checked") ||
-        (MGRConf.MobileLayout == "" && /Android|Phone|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
-    let size = Math.floor(MGRConf.KanbanSize) || 100;
-    return boxy
-        ? { main: [4.85 * size, 4.05 * size], canvas: [4.8 * size, 4 * size] }
-        : { main: [3.65 * size, 3.05 * size], canvas: [3.6 * size, 3 * size] };
+    if (useMobileLayout) { return { main: [300, 250], canvas: [300, 250] }; }
+    const size = Math.floor(MGRConf.KanbanSize) || 100;
+    return { main: [3.65 * size, 3.05 * size], canvas: [3.6 * size, 3 * size] };
 };
-function insKanbanHTML() {
+function removeKanban() {
+    ++kanbanGeneration;
+    if (kanbanIdleTimer) { clearTimeout(kanbanIdleTimer); kanbanIdleTimer = null; }
+    if (model3dKanban) { model3dKanban.destroy(); model3dKanban = null; };
+    if (spineKanban) { spineKanban.destroy(); spineKanban = null; };
+    $(".Kanban.Model3D#Main").remove();
+    $(".Kanban.SpineTool#Shell").remove();
+    $(".Kanban.Spine#Main").remove();
+    $(".Kanban.Image#Main").remove();
+    GTThemeMedia.releaseDetached();
+};
+
+/* Measure after layout. A temporary viewport change must not overwrite a saved position. */
+function placeKanban(host, right = IMGPos.X, bottom = IMGPos.Y, save = false) {
+    if (!host?.style) { return; }
+    const viewport = document.documentElement;
+    if (viewport?.clientWidth && viewport.clientHeight) {
+        const w = host.offsetWidth, h = host.offsetHeight;
+        right = Math.min(viewport.clientWidth - w, right);
+        bottom = Math.min(viewport.clientHeight - h, bottom);
+        if (useMobileLayout) {
+            right = Math.max(0, right);
+            bottom = Math.max(0, bottom);
+        }
+    }
+    host.style.right = right + "px";
+    host.style.bottom = bottom + "px";
+    if (save) {
+        IMGPos.X = right;
+        IMGPos.Y = bottom;
+        localStorage.setItem(kanbanPositionKey, JSON.stringify(IMGPos));
+    }
+};
+
+function mountModel3DKanban() {
+    const host = document.createElement("div");
+    host.className = "Kanban Model3D";
+    host.id = "Main";
+    Object.assign(host.style, {
+        position: "fixed", right: IMGPos.X + "px", bottom: IMGPos.Y + "px", zIndex: "88", touchAction: "none"
+    });
+    if (!useMobileLayout) {
+        const scale = Math.max(1, Number(MGRConf.KanbanSize) || 100) / 100;
+        host.style.width = 420 * scale + "px";
+        host.style.height = 430 * scale + "px";
+    }
+    document.body.appendChild(host);
+    placeKanban(host);
+    host.addEventListener("ba3d:pointerup", function (event) {
+        if (!event.detail || event.detail.button !== 0 || !event.detail.pressed) { return; };
+        // The viewer translates its own mount. Transfer that displacement to the saved host position.
+        const mount = event.target;
+        const end = mount.getBoundingClientRect();
+        mount.style.transform = "";
+        const start = mount.getBoundingClientRect();
+        const right = parseFloat(host.style.right) + start.left - end.left;
+        const bottom = parseFloat(host.style.bottom) + start.top - end.top;
+        placeKanban(host, right, bottom, true);
+    });
+    model3dKanban = GTModel3DKanban.attach({
+        container: host, theme: nowTheme.Model3DKanban, character: nowCard, dragContainer: true,
+        prepareAssets: GTModel3DAssets.prepare,
+        onTap: function () { charVoice("click"); },
+        onError: function (error) {
+            console.warn("ThemePack: Model3DKanban", error);
+            removeKanban();
+            const spineAvailable = nowTheme.INF.COMP.SpineKanban && spineModuleReady() && spineLibReady();
+            insKanbanHTML(spineAvailable ? "spine" : "image");
+        }
+    });
+};
+
+function insKanbanHTML(mode) {
     if ($(".Kanban#Main").length > 0) {
         return;
     };
     if (MGRConf.Kanban) {
-        let KanbanHTML;
-        if (nowTheme.INF.COMP.SpineKanban && !MGRConf.AIKanban) {
+        if (!mode) {
+            if (nowTheme.INF.COMP.Model3DKanban && (!MGRConf.AIKanban || !nowTheme.INF.COMP.ImageKanban)) {
+                mountModel3DKanban();
+                return;
+            };
+            mode = nowTheme.INF.COMP.SpineKanban && !MGRConf.AIKanban ? "spine" : "image";
+        };
+        if (mode === "spine") {
             let tempSpine = nowTheme.SpineKanban;
             KanbanBG = tempSpine.bg.url;
             KanbanAssest = tempSpine.assest;
@@ -5552,7 +7008,7 @@ function insKanbanHTML() {
                 console.log('Spine kanban module unavailable (@require failed).');
                 if (nowTheme.INF.COMP.ImageKanban) {
                     MGRConf.AIKanban = "checked";
-                    upLocal(false);
+                    upLocal();
                     insKanbanHTML();
                 };
                 return;
@@ -5566,7 +7022,7 @@ function insKanbanHTML() {
                     '改用图片看板娘。若主题只有 SpineKanban，请检查 @require 是否被拦。');
                 if (nowTheme.INF.COMP.ImageKanban) {
                     MGRConf.AIKanban = "checked";
-                    upLocal(false);
+                    upLocal();
                     if ($(".tpmSetting#AIKanban").length > 0) {
                         $(".tpmSetting#AIKanban")[0].checked = "checked";
                     };
@@ -5575,6 +7031,7 @@ function insKanbanHTML() {
                 return;
             };
             let boxy = kanbanSpineStyle();
+            const generation = kanbanGeneration;
     /* 建实例之前先定缓存作用域：否则首次加载的资源不会进本地缓存 */
     syncCacheScope();
             spineKanban = GTSpineKanban.attach({
@@ -5593,59 +7050,54 @@ function insKanbanHTML() {
                 onError: function (code) {
                     console.log('Spine kanban unavailable: ' + code);
                     if (nowTheme.INF.COMP.ImageKanban) {
-                        MGRConf.AIKanban = "checked";
-                        upLocal(false);
-                        if ($(".tpmSetting#AIKanban").length > 0) {
-                            $(".tpmSetting#AIKanban")[0].checked = "checked";
-                        };
-                        insKanbanHTML();
+                        // attach() may report an error before it returns its controller.
+                        setTimeout(function () {
+                            if (generation !== kanbanGeneration) { return; };
+                            if (!nowTheme.INF.COMP.Model3DKanban) {
+                                MGRConf.AIKanban = "checked";
+                                upLocal();
+                                if ($(".tpmSetting#AIKanban").length > 0) {
+                                    $(".tpmSetting#AIKanban")[0].checked = true;
+                                };
+                            };
+                            removeKanban();
+                            insKanbanHTML("image");
+                        }, 0);
                     };
                 }
             });
             console.log("spine mode (module)");
 
         }
-        else if ((!nowTheme.INF.COMP.SpineKanban || MGRConf.AIKanban) && nowTheme.INF.COMP.ImageKanban) {
-            let tempIMG = nowTheme.ImageKanban;
-            KanbanBG = nowTheme.ImageKanban.bg;
+        else if (mode === "image" && nowTheme.INF.COMP.ImageKanban) {
+            const tempIMG = nowTheme.ImageKanban;
             KanbanAssest = tempIMG.asset;
             KanbanCharUri = tempIMG.uri[nowCard];
             CharStatus = tempIMG.idle[nowCard];
-            /* 图片看板娘默认使用角色立绘；
-               取不到才退回 ImageKanban 的 idle 图。
-               尺寸交给 CSS（等比缩放并限制在画布内），不再用行内宽度，避免溢出。 */
-            let lfgIdle = imageKanbanUrl(nowCard);
-            let imgSrc = lfgIdle
-                ? lfgIdle
-                : (KanbanAssest.common + KanbanCharUri + CharStatus + KanbanAssest.ext);
-            KanbanHTML = $(`<style>${KanbanCss}
-            .Kanban.Image#Main:hover{
-                background:url(${KanbanBG});
-                background-size:cover;
-            }</style>
-            <div class="Kanban Image" id="Main" style = "position:fixed;right:${IMGPos.X}px;bottom:${IMGPos.Y}px;z-index:88;cursor:pointer;" >
-                <div class="Kanban Image" id="Canvas" >
-                    <img class="Kanban Image" id="Image" src="${imgSrc}">
+            const imgSrc = imageKanbanUrl(tempIMG, nowCard, "idle") || nullimg;
+            $(`<div class="Kanban Image" id="Main" style="position:fixed;right:${IMGPos.X}px;bottom:${IMGPos.Y}px;z-index:88;cursor:pointer;">
+                <div class="Kanban Image" id="Canvas">
+                    <img class="Kanban Image" id="Image" alt="">
                 </div>
-            </div>`).insertBefore('body');
-            console.log("image mode" + (lfgIdle ? " (idle)" : ""));
+            </div>`).appendTo('body');
+            GTThemeMedia.image($(".Kanban.Image#Main img#Image"), imgSrc);
         };
         /* 拖拽：所有看板种类共用同一个组件（图片 / Spine / 以后新增的） */
         KanbanSel = $(".Kanban#Main")[0];
+        placeKanban(KanbanSel);
         dragfunc(KanbanSel, {
             onHit: function (clientX, clientY) {
                 return !spineKanban || spineKanban.hitTest(clientX, clientY);
             },
             onClick: function () {
                 charVoice("click");
-                playAnimation([KanbanAssest.anim.click, "idle"]);
+                if (spineKanban) { playAnimation([KanbanAssest.anim.click, "idle"]); };
             },
             onDragStart: function () {
                 playAnimation(["run"]);
             },
             onDragEnd: function (rt, bo) {
-                IMGPos.X = rt; IMGPos.Y = bo;
-                localStorage.setItem("IMGPos", JSON.stringify(IMGPos));
+                placeKanban(KanbanSel, rt, bo, true);
                 playAnimation(["idle"]);
             }
         });
@@ -5656,289 +7108,833 @@ if (MGRConf.Kanban) {
     insKanbanHTML();
 };
 
-/* Setting HTML */
+/* Smartphone settings. Built-in controls keep the manager's original event IDs. */
+const settingPaths = {
+    back: "M15 5l-7 7 7 7",
+    next: "M9 5l7 7-7 7",
+    close: "M5 5l14 14M19 5L5 19",
+    check: "M4 12l5 5L20 6",
+    help: "M7 17L18 6M7 6h11v11",
+    theme: "M12 3L2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5",
+    kanban: "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
+    art: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 17l5-5 4 4 4-5 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z",
+    voice: "M3 10v4M7.5 6v12M12 2v20M16.5 7v10M21 10v4",
+    names: "M2 19L8 4l6 15M4 14h8M16 11c1-2 6-2 6 1v7m0-5h-3a2.5 2.5 0 1 0 0 5c2 0 3-1 3-2",
+    about: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM11 11h1v6m-1 0h3M12 7v.3",
+    display: "M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z",
+    cache: "M7 17H6a4.5 4.5 0 1 1 .3-9A6 6 0 0 1 18 9a4 4 0 1 1 0 8h-1M12 11v10M8 17l4 4 4-4",
+    lang: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM2 12h20M12 2a16 16 0 0 0 0 20 16 16 0 0 0 0-20z",
+    plugin: "M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-6a2.5 2.5 0 1 0-5 0H4v-5a2.5 2.5 0 1 0 0-5z"
+};
+function settingGlyph(name) {
+    return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${settingPaths[name]}"/></svg>`;
+}
+function settingsHeader(title, icon) {
+    return `<div class="settingCOMP settingBoxHeader">
+        <button type="button" class="gtp-nav settingBoxBack" aria-label="${SelLang.menu.Back}">${settingGlyph('back')}</button>
+        <h2 class="gtp-title">${icon || ''}<span>${title}</span></h2>
+        <button type="button" class="gtp-nav settingBoxClose" aria-label="${SelLang.menu.Close}">${settingGlyph('close')}</button>
+    </div>`;
+}
+function settingTile(icon, symbol) {
+    return `<i class="gtp-tile gtp-${icon}" aria-hidden="true">${symbol || settingGlyph(icon)}</i>`;
+}
+function appButton({ id, title, icon }) {
+    return `<button type="button" class="settingCOMP appIcons gtp-app" data-gtp-builtin="${id}">
+        ${settingTile(icon)}<span class="gtp-appName">${title}</span>
+    </button>`;
+}
+function categoryButton({ id, title, icon }, activeName) {
+    return `<button type="button" class="gtp-row gtp-category" data-gtp-child="${id}">
+        ${settingTile(icon)}
+        <span class="gtp-copy">${title}${id === 'tpmSetting' ? `<small>${activeName}</small>` : ''}</span>
+        ${settingGlyph('next')}
+    </button>`;
+}
+function appPage({ id, title, icon, content, parent }) {
+    const panelId = id === 'tpmSetting' || id === 'langSetting' ? id : 'gtp-' + id;
+    return `<div class="settingCOMP settingBox gtp-settings" id="${panelId}" data-gtp-page="${id}"
+        ${parent ? `data-gtp-parent="${parent}"` : ''} role="dialog" aria-modal="true" aria-label="${title}" tabindex="-1" style="display:none">
+        ${settingsHeader(title, settingTile(icon))}
+        <div class="settingCOMP settingBoxMain">
+            <div class="gtp-list">${content}</div>
+        </div>
+    </div>`;
+}
+function settingsSwitch(id) {
+    return `<label class="gtp-row"><span class="gtp-copy">${SelLang.menu[id]}</span>
+        <input class="tpmSetting gtp-switch" type="checkbox" role="switch" id="${id}" ${MGRConf[id] === 'checked' ? 'checked' : ''}>
+    </label>`;
+}
+function settingsSize(id, unit) {
+    return `<label class="gtp-row" for="${id}"><span class="gtp-copy">${SelLang.menu[id]}</span>
+        <i class="gtp-number"><input class="tpmSetting" type="number" id="${id}" inputmode="numeric"
+            ${id === "IconSize" ? 'min="32" max="128"' : 'min="1"'} value="${settingsText(MGRConf[id])}">${unit}</i>
+    </label>`;
+}
+function settingsIconColumns() {
+    const menu = SelLang.menu;
+    return `<div class="gtp-row gtp-columnRow">
+        <label class="gtp-copy" for="IconColumns">${menu.EquipmentIcons}<small>${menu.IconColumns}</small></label>
+        <div class="gtp-stepper">
+            <button type="button" aria-label="${menu.FewerIcons}">−</button>
+            <input class="tpmSetting" id="IconColumns" type="number" inputmode="numeric"
+                min="1" max="${maxIconColumns}" step="1" value="${settingsText(MGRConf.IconColumns)}">
+            <button type="button" aria-label="${menu.MoreIcons}">+</button>
+        </div>
+    </div>`;
+}
 function insSettingHTML() {
-    if ($(".settingCOMP#appBox").length > 0) {
-        return;
-    };
-    let settingHTML = $(`<style>${SettingCss}</style>
-    <div class="settingCOMP" id="settingIconBox" >
-        <svg class="settingCOMP" id="settingIcon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="9241" width=100% height=100%>
-            <path d="M967.882752 603.308032c26.207232-104.832-2.62144-173.251584-2.62144-173.251584l-100.272128-4.922368c-8.786944-31.470592-21.655552-61.147136-38.00576-88.600576l67.64544-76.797952c-55.595008-92.654592-124.363776-120.651776-124.363776-120.651776l-74.48064 67.513344c-27.746304-16.140288-57.759744-28.643328-89.506816-37.108736l-6.390784-100.893696c-104.827904-26.211328-173.251584 2.625536-173.251584 2.625536l-4.7616 96.979968c-31.289344 7.86432-61.060096 19.470336-88.580096 34.787328l-70.501376-63.904768c0 0-68.768768 27.997184-124.363776 120.651776 17.671168 20.058112 52.43904 43.088896 54.524928 72.580096 0.514048 7.28064-33.462272 93.239296-34.927616 93.313024l-90.230784 4.427776c0 0-28.828672 68.41856-2.625536 173.251584l89.423872 5.666816c8.444928 35.557376 21.997568 69.04832 39.94112 99.762176l-58.875904 64.949248c0 0 27.997184 68.768768 120.651776 124.363776l67.101696-59.101184c30.400512 18.198528 63.587328 32.063488 98.861056 40.890368l4.36224 88.844288c0 0 68.422656 28.832768 173.251584 2.625536l5.876736-92.72832c35.72224-9.469952 69.250048-24.103936 99.827712-43.199488l71.151616 62.669824c92.658688-55.590912 120.655872-124.363776 120.655872-124.363776l-64.81408-71.501824c15.968256-28.69248 27.952128-59.809792 35.791872-92.572672L967.882752 603.308032zM516.528128 735.343616c-118.956032 0-215.389184-96.433152-215.389184-215.39328 0-118.956032 96.433152-215.389184 215.389184-215.389184s215.39328 96.433152 215.39328 215.389184C731.921408 638.911488 635.48416 735.343616 516.528128 735.343616z" fill="#1296db" p-id="9242"></path>
-        </svg>
-    </div>
-    <div class="settingCOMP settingBox" id="appBox" style='display:none'>
-        <div class="settingCOMP settingBoxHeader" id="appBox">
-                <logo>　All Settings Launcher</logo>
-                <span class="settingCOMP settingBoxClose" id="appBox">✖　</span>
+    if ($(".settingCOMP#appBox").length) { return; }
+    const menu = SelLang.menu;
+    const activeName = settingsText(themePackName(nowTheme));
+    const languages = ['sc', 'tc', 'ja', 'en'].map(code => `
+        <label class="gtp-row gtp-language">
+            ${langConf[code].name}<input name="gtpLanguage" type="radio" value="${code}" ${LAConf === code ? 'checked' : ''}>
+            ${settingGlyph('check')}
+        </label>`).join('');
+    const managerPages = [
+        { id: 'tpmSetting', title: menu.Title, icon: 'theme', content: `
+            <button type="button" class="gtp-row gtp-hero tpmSetting" id="Themes" data-gtp-child="themePicker"
+                value="${settingsText(MGRConf.ThemePack)}" aria-label="${menu.ChooseTheme} · ${activeName}">
+                <span class="gtp-copy"><small>${menu.Theme}</small><strong>${activeName}</strong></span>
+                ${settingGlyph('next')}
+            </button>
+            <button type="button" class="gtp-row tpmSetting" id="UsrInstall">
+                ${menu.UsrInstall}<i class="gtp-value" aria-hidden="true">＋</i>
+            </button>
+            <button type="button" class="gtp-row gtp-uninstall tpmSetting" id="UsrUninstall" data-gtp-child="removeTheme" hidden>
+                ${menu.UsrUninstall}${settingGlyph('next')}
+            </button>
+            <input type="file" class="tpmSetting" id="ThemePackUpload" accept=".guthemepack,.json" hidden>` },
+        { id: 'kanban', title: menu.KanbanGroup, icon: 'kanban', content:
+            settingsSwitch('Kanban') + settingsSwitch('ForceEquippedKanban') +
+            settingsSwitch('AIKanban') + (useMobileLayout ? '' : settingsSize('KanbanSize', '%')) },
+        { id: 'art', title: menu.ArtGroup, icon: 'art', content:
+            settingsSwitch('CharFGCG') + settingsSwitch('DetailCG') },
+        { id: 'voice', title: menu.VoiceGroup, icon: 'voice', content: `
+            ${settingsSwitch('Voice')}
+            <div class="gtp-row"><span class="gtp-copy">${menu.Theme}<small>${activeName}</small></span></div>
+            ${nowTheme.INF.COMP?.CharSounds ? '' : `<div class="gtp-note">${menu.VoiceUnavailable}</div>`}
+            <audio id="themeSoundPlay" class="tpmSetting" controls hidden></audio>` },
+        { id: 'names', title: menu.NamesGroup, icon: 'names', content:
+            ['CharName', 'ThemeName', 'OriName', 'OldName'].map(settingsSwitch).join('') },
+        { id: 'cache', title: menu.CacheGroup, icon: 'cache', content: `
+        <div class="gtp-cacheBody">
+            <div class="gtp-note" id="gtp-cacheTheme" hidden>${menu.Theme} · ${activeName}</div>
+            <div class="tpmSetting gtp-cacheInfo" id="KanbanCacheInfo">${SelLang.msg.cacheLoading}</div>
+            <div class="gtp-actions" role="group" aria-label="${SelLang.msg.preloadTitle}">
+                <input type="button" class="tpmSetting" id="KanbanPreload" value="${SelLang.msg.preload}">
+                <input type="button" class="tpmSetting" id="KanbanCacheClear" value="${SelLang.msg.cacheClear}">
+                <input type="button" class="tpmSetting" id="KanbanCacheClearAll" value="${SelLang.msg.cacheClearAll}">
             </div>
-        <div class="settingCOMP settingBoxMain" id="appBox">
-            <div class="settingCOMP appIcons" id="appBox" style='display:none'></div>
-        </div>
-        <div class="settingCOMP settingBoxFooter" id="appBox">　　　</div>
-    </div>`);
-    settingHTML.insertBefore('body');
-
-};
-function insTPMSettingIcon() {
-    if ($(".settingCOMP.appIcons#tpmSetting").length > 0) {
-        return;
+            <small class="tpmSetting gtp-meta" id="KanbanPreloadNote" role="status">${SelLang.msg.preloadNote}</small>
+        </div>` }
+    ];
+    const manager = {
+        id: 'manager', title: menu.Manager, icon: 'theme',
+        content: managerPages.map(page => categoryButton(page, activeName)).join('')
     };
-    let tpmSettingIcon = $(`
-    <div class="settingCOMP appIcons" id="tpmSetting">
-        <img src="https://gu.inari.site/Wiki/image.png"></img>
-        <span>${SelLang.menu.Title}</span>
-    </div>`);
-    tpmSettingIcon.insertAfter('.settingCOMP.appIcons#appBox');
-
-};
-function insTPMSettingHTML() {
-    if ($(".settingCOMP.settingBox#tpmSetting").length > 0) {
-        return;
-    };
-    let tpmSettingHTML = $(`
-    <div class="settingCOMP settingBox" id="tpmSetting" style='display:none'>
-        <div class="settingCOMP settingBoxHeader" id="tpmSetting">
-            <logo>　${SelLang.menu.Title} (Ver ${defConf.Ver})</logo>
-            <span class="settingCOMP settingBoxClose" id="tpmSetting">✖　</span>
+    const dockApps = [
+        { id: 'display', title: menu.DisplayGroup, icon: 'display', content:
+            settingsSwitch('AutoNight') + settingsSwitch('NightMode') + settingsSwitch('MobileLayout') +
+            (useMobileLayout ? settingsIconColumns() : settingsSize('IconSize', 'px')) },
+        { id: 'langSetting', title: menu.LanguageGroup, icon: 'lang', content: `
+            <div class="langSetting" id="Langs" role="radiogroup" aria-label="${langConf[LAConf].title}">${languages}</div>` },
+        { id: 'about', title: menu.About, icon: 'about', content: `
+            <div class="gtp-row"><span class="gtp-copy">GuguTown ThemePack Manager</span><small class="gtp-meta">v${PluginVersion}</small></div>
+            <a class="gtp-row" href="https://github.com/HazukiKaguya" target="_blank" rel="noopener noreferrer">
+                <span class="gtp-copy">${menu.Author}</span><small class="gtp-meta">HazukiKaguya</small>${settingGlyph('help')}
+            </a>
+            <a class="gtp-row" href="https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager" target="_blank" rel="noopener noreferrer">
+                ${menu.Help} ${settingGlyph('help')}
+            </a>` }
+    ];
+    $(`<style id="gtpSettingsStyle">${SettingCss}</style>
+    <button type="button" class="settingCOMP" id="settingIconBox" aria-label="${menu.Settings}" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="settingCOMP" id="settingIcon" viewBox="0 0 1024 1024" aria-hidden="true">
+            <path d="M967.882752 603.308032c26.207232-104.832-2.62144-173.251584-2.62144-173.251584l-100.272128-4.922368c-8.786944-31.470592-21.655552-61.147136-38.00576-88.600576l67.64544-76.797952c-55.595008-92.654592-124.363776-120.651776-124.363776-120.651776l-74.48064 67.513344c-27.746304-16.140288-57.759744-28.643328-89.506816-37.108736l-6.390784-100.893696c-104.827904-26.211328-173.251584 2.625536-173.251584 2.625536l-4.7616 96.979968c-31.289344 7.86432-61.060096 19.470336-88.580096 34.787328l-70.501376-63.904768c0 0-68.768768 27.997184-124.363776 120.651776 17.671168 20.058112 52.43904 43.088896 54.524928 72.580096 0.514048 7.28064-33.462272 93.239296-34.927616 93.313024l-90.230784 4.427776c0 0-28.828672 68.41856-2.625536 173.251584l89.423872 5.666816c8.444928 35.557376 21.997568 69.04832 39.94112 99.762176l-58.875904 64.949248c0 0 27.997184 68.768768 120.651776 124.363776l67.101696-59.101184c30.400512 18.198528 63.587328 32.063488 98.861056 40.890368l4.36224 88.844288c0 0 68.422656 28.832768 173.251584 2.625536l5.876736-92.72832c35.72224-9.469952 69.250048-24.103936 99.827712-43.199488l71.151616 62.669824c92.658688-55.590912 120.655872-124.363776 120.655872-124.363776l-64.81408-71.501824c15.968256-28.69248 27.952128-59.809792 35.791872-92.572672L967.882752 603.308032zM516.528128 735.343616c-118.956032 0-215.389184-96.433152-215.389184-215.39328 0-118.956032 96.433152-215.389184 215.389184-215.389184s215.39328 96.433152 215.39328 215.389184C731.921408 638.911488 635.48416 735.343616 516.528128 735.343616z"></path>
+        </svg>
+    </button>
+    <div id="gtpSettingsShade" hidden></div>
+    <div class="settingCOMP settingBox gtp-settings" id="appBox" role="dialog" aria-modal="true" aria-label="${menu.Home}" tabindex="-1" style="display:none">
+        <div class="settingCOMP settingBoxHeader">
+            <div class="gtp-title"><time class="gtp-clock"></time><time class="gtp-date"></time></div>
+            <button type="button" class="gtp-nav settingBoxClose" aria-label="${menu.Close}">${settingGlyph('close')}</button>
         </div>
-        <div class="settingCOMP settingBoxMain" id="tpmSetting"><HR>
-            <p>${SelLang.menu.Theme}<label style="float: right;margin-bottom: 0px;">
-                <select  class="tpmSetting btn-switch large select" id="Themes">
-                    ${themeSelectOptions()}
-                </select>
-            </label></p><HR>
-            <p>${SelLang.menu.UsrUninstall}<label style="float: right;margin-bottom: 0px;">
-                <select  class="tpmSetting btn-switch large select" id="UsrUninstall">
-                    ${themeUninstallOptions()}
-                </select>
-            </label></p><HR>
-            <p>${SelLang.menu.UsrInstall}<label style="float: right;margin-bottom: 0px;"><input type="button" class="tpmSetting btn-switch large btns" id="UsrInstall" value="${SelLang.menu.InstallBtn}" onclick="$('.tpmSetting#ThemePackUpload').click();"><HR>
-            <input type= "file" class="tpmSetting" id="ThemePackUpload" accept=".guthemepack,.json" style="display:none;"></label></p>
-            <p>${SelLang.menu.OldName}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="OldName" type="checkbox" ${MGRConf.OldName}></label></p><HR>
-            <p>${SelLang.menu.ThemeName}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="ThemeName" type="checkbox" ${MGRConf.ThemeName}></label></p><HR>
-            <p>${SelLang.menu.OriName}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="OriName" type="checkbox" ${MGRConf.OriName}></label></p><HR>
-            <p>${SelLang.menu.CharName}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="CharName" type="checkbox" ${MGRConf.CharName}></label></p><HR>
-            <p>${SelLang.menu.CharFGCG}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="CharFGCG" type="checkbox" ${MGRConf.CharFGCG}></label></p><HR>
-            <p>${SelLang.menu.DetailCG}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="DetailCG" type="checkbox" ${MGRConf.DetailCG}></label></p><HR>
-            <p>${SelLang.menu.Kanban}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="Kanban" type="checkbox" ${MGRConf.Kanban}></label></p><HR>
-            <p>${SelLang.menu.ForceEquippedKanban}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="ForceEquippedKanban" type="checkbox" ${MGRConf.ForceEquippedKanban}></label></p><HR>
-            <p>${SelLang.menu.AIKanban}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="AIKanban" type="checkbox" ${MGRConf.AIKanban}></label></p><HR>
-            <p>${SelLang.menu.Voice}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="Voice" type="checkbox" ${MGRConf.Voice}></label></p><HR>
-            <p>${SelLang.menu.AutoNight}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="AutoNight" type="checkbox" ${MGRConf.AutoNight}></label></p><HR>
-            <p>${SelLang.menu.NightMode}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large input" id="NightMode" type="checkbox" ${MGRConf.NightMode}></label></p><HR>
-            <p>${SelLang.menu.MobileLayout}<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large" id="MobileLayout" type="checkbox" ${MGRConf.MobileLayout}></label></p><HR>
-            <p>${SelLang.menu.IconSize}(px)<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large input" id="IconSize" type="number" min="32" max="128" value="${MGRConf.IconSize}"></label></p><HR>
-            <p>${SelLang.menu.KanbanSize}(%)<label style="float: right;margin-bottom: 0px;"><input class="tpmSetting btn-switch large input" id="KanbanSize" type="number" value="${MGRConf.KanbanSize}"></label></p><HR>
-            <p>${SelLang.msg.preloadTitle}<label style="float: right;margin-bottom: 0px;">
-            <input type="button" class="tpmSetting btn-switch large btns" id="KanbanPreload" value="${SelLang.msg.preload}">
-            <input type="button" class="tpmSetting btn-switch large btns" id="KanbanCacheClear" value="${SelLang.msg.cacheClear}">
-            <input type="button" class="tpmSetting btn-switch large btns" id="KanbanCacheClearAll" value="${SelLang.msg.cacheClearAll}">
-            </label></p>
-            <p class="tpmSetting" id="KanbanCacheInfo" style="font-size: 12px; opacity: 0.8;">${SelLang.msg.cacheLoading}</p>
-            <p class="tpmSetting" id="KanbanPreloadNote" style="font-size: 12px; opacity: 0.8; margin-top: -6px;">${SelLang.msg.preloadNote}</p><HR>
-
-            <audio id="themeSoundPlay" class="tpmSetting" controls src="${nullimg}" type="audio/mp3" style='display:none'></audio>
+        <div class="settingCOMP settingBoxMain">
+            <div class="gtp-appGrid" id="gtpAppGrid">${appButton(manager)}</div>
         </div>
-        <div class="settingCOMP settingBoxFooter" id="tpmSetting">　　　<a target="_blank" href="https://github.com/HazukiKaguya/GuguTown_ThemePack">Help/使用帮助</a>　|　Author/作者 Github@HazukiKaguya</div>
-    </div>`);
-    tpmSettingHTML.insertAfter('.settingCOMP.settingBox#appBox');
+        <div class="gtp-appGrid gtp-dock">${dockApps.map(appButton).join('')}</div>
+    </div>
+    ${appPage(manager)}
+    ${managerPages.map(page => appPage({ ...page, parent: manager.id })).join('')}
+    ${appPage({ id: 'themePicker', title: menu.ChooseTheme, icon: 'theme', parent: 'tpmSetting',
+        content: '<div id="gtp-themeChoices"></div>' })}
+    ${appPage({ id: 'removeTheme', title: menu.UsrUninstall, icon: 'theme', parent: 'tpmSetting',
+        content: '<div id="gtp-removeChoices"></div>' })}
+    ${dockApps.map(appPage).join('')}`).appendTo('body');
+}
 
-};
-function insLangSettingIcon() {
-    if ($(".settingCOMP.appIcons#langSetting").length > 0) {
-        return;
-    };
-    let tpmSettingIcon = $(`
-    <div class="settingCOMP appIcons" id="langSetting">
-        <img src="https://p.inari.site/guguicons/lang.png"></img>
-        <span>${langConf[LAConf].title}</span>
-    </div>`);
-    tpmSettingIcon.insertAfter('.settingCOMP.appIcons#appBox');
+/* Compare only options that affect this game page. The baseline lives for this
+   document only, so F5 and ordinary navigation cannot replay a pending reload. */
+function settingsNeedReload() {
+    const changed = key => MGRConf[key] !== appliedSettings[key];
+    if (selectedLanguage !== LAConf || changed('ThemePack') || activeThemeReplaced || changed('MobileLayout')) { return true; }
+    if (MGRConf.Kanban && !useMobileLayout && Number(MGRConf.KanbanSize) !== Number(appliedSettings.KanbanSize)) { return true; }
+    const page = window.location.pathname.split('/').pop();
+    if (changed('CharFGCG') && (page === 'fyg_pk.php' || page === 'fyg_equip.php')) { return true; }
+    if (changed('OriName') && page === 'fyg_pk.php') { return true; }
+    if (['fyg_shop.php', 'fyg_ulog.php', 'fyg_llpw.php', 'fyg_byebye.php'].includes(page)) { return false; }
+    if (changed('CharName')) { return true; }
+    if (page === 'fyg_wish.php') { return false; }
+    return changed('ThemeName') || (changed('OldName') && page !== 'fyg_stat.php');
+}
 
-};
-function insLangSettingHTML() {
-    if ($(".settingCOMP.settingBox#langSetting").length > 0) {
-        return;
-    };
-    let langSettingHTML = $(`
-    <div class="settingCOMP settingBox" id="langSetting" style='display:none'>
-        <div class="settingCOMP settingBoxHeader" id="langSetting">
-            <logo>　${langConf[LAConf].title}</logo>
-            <span class="settingCOMP settingBoxClose" id="langSetting">✖　</span>
-        </div>
-        <div class="settingCOMP settingBoxMain" id="langSetting"><HR>
-            <p>${langConf[LAConf].title}<label style="float: right;margin-bottom: 0px;">
-                <select  class="langSetting btn-switch large select" id="Langs">
-                    <option class="now" value="${LAConf}">${langConf[LAConf].name}</option>
-                    <option class="def" id="sc" value="sc">${langConf.sc.name}</option>
-                    <option class="def" id="tc" value="tc">${langConf.tc.name}</option>
-                    <option class="def" id="ja" value="ja">${langConf.ja.name}</option>
-                    <option class="def" id="en" value="en">${langConf.en.name}</option>
-                </select>
-            </label></p>
-        </div>
-        <div class="settingCOMP settingBoxFooter" id="langSetting">　　${langConf[LAConf].title}</div>
-    </div>`);
-    langSettingHTML.insertAfter('.settingCOMP.settingBox#appBox');
-    $(`.langSetting#Langs>.def#${LAConf}`).hide();
-
-};
-
-/* 设置面板拖拽滚动 Drag Scroll
-   让设置了固定高度的 .settingBoxMain（手机仿真设置界面）既能用滚轮滚动，
-   也能像手机设置页一样「按住拖动」来滚动。
-   要点：
-     - 用 mousemove 计算偏移；只在真正拖动（超过阈值）时才接管，
-       因此不会影响勾选框 / 下拉框 / 数字输入的点击。
-     - 交互控件本身不作为拖动起点，避免与它们的原生拖动冲突。
-     - 拖动时 preventDefault 阻止选中文字；pointer-events 不拦截子元素，控件仍可点击。 */
-function dragScrollInit() {
-    if (window.__gtpDragScrollBound) { return; };
-    window.__gtpDragScrollBound = true;
-    let DRAG_THRESHOLD = 4;
-    $(document)
-        .on('mousedown', ".settingBoxMain", function (e) {
-            let el = this;
-            let tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
-            /* 诊断：确认事件是否送达、以及容器是否真的可滚动 */
-            console.log('[dragScroll] down target=' + tag +
-                ' which=' + e.which +
-                ' scrollH=' + el.scrollHeight + ' clientH=' + el.clientHeight +
-                ' scrollable=' + (el.scrollHeight > el.clientHeight));
-            /* 只响应左键；触摸/右键交给原生滚动与菜单 */
-            if (e.which && e.which != 1) { return; };
-            /* 交互控件上不启动拖动 */
-            if (tag == "INPUT" || tag == "SELECT" || tag == "BUTTON" ||
-                tag == "OPTION" || tag == "TEXTAREA" || tag == "A" || tag == "AUDIO") {
-                return;
-            };
-            /* 内容不足一屏时无需拖动 */
-            if (el.scrollHeight <= el.clientHeight) { return; };
-            let startX = e.pageX, startY = e.pageY;
-            let startTop = el.scrollTop, startLeft = el.scrollLeft;
-            let moved = false;
-            let move = function (ev) {
-                let dy = ev.pageY - startY, dx = ev.pageX - startX;
-                if (!moved && Math.abs(dy) < DRAG_THRESHOLD && Math.abs(dx) < DRAG_THRESHOLD) {
-                    return;
-                };
-                moved = true;
-                $(el).addClass('gtpDragging');
-                ev.preventDefault();
-                el.scrollTop = startTop - dy;
-                el.scrollLeft = startLeft - dx;
-            };
-            let up = function () {
-                $(document).off('mousemove', move).off('mouseup', up);
-                $(el).removeClass('gtpDragging');
-                if (moved) {
-                    /* 拖动过就吞掉紧随其后的 click，避免误触控件 */
-                    let swallow = function (ev) {
-                        ev.stopPropagation();
-                        ev.preventDefault();
-                    };
-                    document.addEventListener('click', swallow, true);
-                    setTimeout(function () {
-                        document.removeEventListener('click', swallow, true);
-                    }, 0);
-                };
-            };
-            $(document).on('mousemove', move).on('mouseup', up);
-        })
-        /* 鼠标停在面板上时即可用滚轮滚动（无需先点一下） */
-        .on('mouseenter', ".settingBoxMain", function () {
-            $(this).addClass('gtpDraggable');
-        })
-        .on('mouseleave', ".settingBoxMain", function () {
-            $(this).removeClass('gtpDraggable gtpDragging');
-        });
-};
-
-/* 下拉框长文本滚动 Marquee for <select>
-   .btn-switch.large.select 只有 110px 宽，主题名/自定义名过长会被系统裁掉。
-   原生 <select> 的选中文本不受 CSS overflow / text-overflow 控制
-   （浏览器把文本裁在控件边框内），所以改用「循环旋转选中项文本」的方式：
-   每隔 marqueeSpeed 毫秒把首字符移到末尾，形成横向滚动观感。
-   仅在文本确实放不下时启用；下拉展开或切换时暂停，避免干扰选择。 */
-let marqueeSpeed = 240;
-let marqueePaused = false;
-function marqueeTooLong(text, sel) {
-    let w = sel.clientWidth || 110;
-    let avail = Math.max(20, w - 22);   /* 预留下拉箭头宽度 */
-    try {
-        let cv = marqueeTooLong._cv || (marqueeTooLong._cv = document.createElement('canvas'));
-        let cx = cv.getContext('2d');
-        if (cx) {
-            let cs = window.getComputedStyle(sel);
-            cx.font = (cs.fontSize || '14px') + ' ' + (cs.fontFamily || 'sans-serif');
-            if (cx.measureText(text).width <= avail) { return false; };
-        };
+function updateReloadNotice() {
+    if (!settingsPanel || !reloadNotice) { return; }
+    reloadNotice.hidden = !settingsNeedReload();
+    if (!reloadNotice.hidden && reloadNotice.parentNode !== settingsPanel) {
+        settingsPanel.insertBefore(reloadNotice, settingsPanel.querySelector('.gtp-dock'));
     }
-    catch (e) { };
-    /* 取不到 canvas 时按字符数粗略判断，保证仍有滚动效果 */
-    return text.length > 8;
-};
-/* 记录原文：一旦旋转过 option.text，展开下拉框时 Chromium 会按「当前文本」
-   计算弹层宽度 —— 文本被转过就量不出完整宽度。所以旋转前先把原文存进
-   data-gtp-mq，复位时再写回，保证展开时按完整文本自适应宽度。 */
-function marqueeStore(opt) {
-    if (!opt.getAttribute || opt.getAttribute('data-gtp-mq') != null) { return; };
-    let t = opt.text != null ? String(opt.text) : '';
-    if (!t) { return; };
-    opt.setAttribute('data-gtp-mq', t);
-};
-function marqueeReset(sel) {
-    if (!sel || !sel.options) { return; };
-    for (let i = 0; i < sel.options.length; i++) {
-        let o = sel.options[i];
-        if (!o.getAttribute) { continue; };
-        let orig = o.getAttribute('data-gtp-mq');
-        if (orig == null) { continue; };
-        if (o.text !== orig) { o.text = orig; }
-        o.removeAttribute('data-gtp-mq');   /* 复位后视为未旋转 */
-    };
-};
-function marqueeTick() {
-    if (marqueePaused) { return; };
-    $(".tpmSetting.btn-switch.large.select").each(function () {
-        let sel = this;
-        if (!sel.options || sel.selectedIndex < 0) { return; };
-        let opt = sel.options[sel.selectedIndex];
-        let t = opt.text != null ? String(opt.text) : '';
-        if (!t) { return; };
-        /* 若当前文本明显长于原文（异常/多次旋转叠加），先复位再判断 */
-        let orig = opt.getAttribute ? opt.getAttribute('data-gtp-mq') : null;
-        if (orig != null && t.length > orig.length) { t = orig; opt.text = orig; };
-        if (!marqueeTooLong(t, sel)) { return; };
-        marqueeStore(opt);
-        let m = t.match(/^(\s*)([\s\S]*?)(\s*)$/);
-        opt.text = m[1] + m[2].slice(1) + m[2].charAt(0) + m[3];
+}
+
+let reloadRequested = false;
+function applyOnSettingsClose() {
+    if (!settingsPanel && !reloadRequested && settingsNeedReload()) {
+        reloadRequested = true;
+        window.location.reload();
+    }
+}
+
+function selectSettingsTheme(theme) {
+    selectedTheme = theme;
+    MGRConf.ThemePack = theme.INF.UID;
+    // Replacing the current custom pack can change its data without changing its UID.
+    activeThemeReplaced = originalPackData !== null && theme.INF.UID === appliedSettings.ThemePack &&
+        localStorage.getItem(themeKey(theme.INF.UID)) !== originalPackData;
+    upLocal();
+    const name = themePackName(theme);
+    const button = document.getElementById('Themes');
+    if (button) {
+        button.value = theme.INF.UID;
+        button.setAttribute('aria-label', SelLang.menu.ChooseTheme + ' · ' + name);
+        const pending = theme.INF.UID !== nowTheme.INF.UID || activeThemeReplaced;
+        button.querySelector('small').textContent = pending ? SelLang.menu.SelectedTheme : SelLang.menu.Theme;
+        button.querySelector('strong').textContent = name;
+        document.querySelector('.gtp-category[data-gtp-child="tpmSetting"] small').textContent = name;
+        // Cache operations still belong to the loaded pack until the reload.
+        document.getElementById('gtp-cacheTheme').hidden = !pending;
+    }
+    refreshThemeUI();
+    // A FileReader can finish after the user has already dismissed settings.
+    if (!settingsPanel) { applyOnSettingsClose(); }
+}
+
+function initSettings() {
+    const gear = document.querySelector?.('#settingIconBox');
+    if (!gear) { return; }
+    const home = document.querySelector('.settingBox#appBox');
+    if (!home) { return; }
+    const pages = new Map();
+    for (const page of document.querySelectorAll('.gtp-settings[data-gtp-page]')) {
+        pages.set(page.dataset.gtpPage, page);
+    }
+    const shade = document.getElementById('gtpSettingsShade');
+    reloadNotice = document.createElement('div');
+    reloadNotice.className = 'gtp-reloadNotice';
+    reloadNotice.setAttribute('role', 'status');
+    reloadNotice.textContent = SelLang.menu.ReloadOnClose;
+    const grid = home.querySelector('.gtp-appGrid');
+    const apps = new Map();
+    const bound = new WeakSet();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const clock = home.querySelector('.gtp-clock');
+    const date = home.querySelector('.gtp-date');
+    const locale = { sc: 'zh-CN', tc: 'zh-TW', ja: 'ja-JP', en: 'en-US' }[LAConf];
+    let dateFormat, minuteTimer;
+    function updateClock() {
+        clearTimeout(minuteTimer);
+        if (settingsPanel !== home || document.hidden) { return; }
+        const now = new Date();
+        if (!dateFormat) {
+            dateFormat = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', weekday: 'long' });
+        }
+        clock.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        date.textContent = dateFormat.format(now);
+        minuteTimer = setTimeout(updateClock, 60000 - Date.now() % 60000);
+    }
+    document.addEventListener('visibilitychange', updateClock);
+    let activeApp = null;
+    let previousTile = null;
+
+    // Reuse the manager's actual list. Controls, listeners and scroll positions
+    // survive rotation; there are no duplicate IDs or nested modal dialogs.
+    const manager = pages.get('manager');
+    const categoryPage = manager.querySelector('.settingBoxMain');
+    const categories = categoryPage.querySelector('.gtp-list');
+    const sidebar = document.createElement('nav');
+    sidebar.className = 'gtp-sidebar';
+    sidebar.setAttribute('aria-label', SelLang.menu.Manager);
+    dragScrollInit(sidebar);
+    let split = false, lastCategory = 'tpmSetting', sidebarTop = 0;
+
+    function categoryOf(panel) {
+        const parent = panel?.dataset.gtpParent;
+        if (parent === 'manager') { return panel.dataset.gtpPage; }
+        return parent === 'tpmSetting' ? parent : null;
+    }
+
+    function syncPanes() {
+        const category = categoryOf(settingsPanel);
+        if (category) { lastCategory = category; }
+        const previous = sidebar.parentElement;
+        if (previous) { previous.classList.remove('gtp-split'); }
+        if (!split || !category) {
+            if (previous) {
+                sidebar.remove();
+                categoryPage.appendChild(categories);
+                categories.querySelector('[aria-current]')?.removeAttribute('aria-current');
+            }
+            return;
+        }
+        settingsPanel.classList.add('gtp-split');
+        settingsPanel.querySelector('.settingBoxHeader').dataset.gtpSection = SelLang.menu.Manager;
+        if (categories.parentElement !== sidebar) { sidebar.appendChild(categories); }
+        settingsPanel.insertBefore(sidebar, settingsPanel.querySelector('.settingBoxMain'));
+        const selected = categories.querySelector(`[data-gtp-child="${category}"]`);
+        categories.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        selected.setAttribute('aria-current', 'page');
+        sidebar.scrollTop = sidebarTop;
+        selected.scrollIntoView({ block: 'nearest' });
+    }
+
+    function layoutChanged() {
+        const width = (view?.width || window.innerWidth) / panelScale;
+        const next = width >= 640 && window.innerWidth > window.innerHeight;
+        if (next === split) { return; }
+        if (sidebar.parentElement) { sidebarTop = sidebar.scrollTop; }
+        split = next;
+        if (split && settingsPanel === manager) { openPage(lastCategory); }
+        else if (settingsPanel) {
+            const leavingSidebar = sidebar.contains(document.activeElement);
+            syncPanes();
+            if (leavingSidebar) { settingsPanel.focus({ preventScroll: true }); }
+        }
+    }
+
+    // Switching to the desktop layout can preserve the phone's previous zoom.
+    // Fit the overlay to the visible part of that page without changing game zoom.
+    const touchDevice = window.matchMedia('(pointer: coarse)');
+    const view = window.visualViewport;
+    let panelScale = 1;
+    function scaleSettings() {
+        const root = document.documentElement;
+        const scale = touchDevice.matches && window.screen.width
+            ? Math.max(1, (view?.width || window.innerWidth) / window.screen.width) : 1;
+        if (scale !== panelScale) {
+            panelScale = scale;
+            root.style.setProperty('--gtp-scale', String(scale));
+        }
+        if (!useMobileLayout && view && touchDevice.matches) {
+            const right = Math.max(0, window.innerWidth - view.offsetLeft - view.width) / scale;
+            const bottom = Math.max(0, window.innerHeight - view.offsetTop - view.height) / scale;
+            root.style.setProperty('--gtp-view-inset', `${view.offsetTop / scale}px ${right}px ${bottom}px ${view.offsetLeft / scale}px`);
+            root.style.setProperty('--gtp-view-right', right + 'px');
+            root.style.setProperty('--gtp-view-bottom', bottom + 'px');
+        }
+        layoutChanged();
+    }
+    scaleSettings();
+    window.addEventListener('resize', scaleSettings, { passive: true });
+    if (!useMobileLayout && view && touchDevice.matches) {
+        view.addEventListener('resize', scaleSettings, { passive: true });
+        view.addEventListener('scroll', scaleSettings, { passive: true });
+    }
+
+    function releaseApp() {
+        const session = activeApp;
+        if (!session) { return; }
+        activeApp = null;
+        session.controller.abort();
+        if (session.cleanup) { disposePlugin(session.cleanup); }
+        session.panel.remove();
+    }
+    function show(panel, back = false) {
+        const initial = !settingsPanel;
+        if (settingsPanel === panel) { return; }
+        const nested = !initial && (back ? settingsPanel.dataset.gtpParent : panel.dataset.gtpParent);
+        const switchingPanes = split && sidebar.parentElement && categoryOf(panel);
+        if (sidebar.parentElement) { sidebarTop = sidebar.scrollTop; }
+        if (!bound.has(panel)) {
+            bindPanel(panel);
+            bound.add(panel);
+        }
+        if (settingsPanel) { settingsPanel.style.display = 'none'; }
+        releaseApp();
+        settingsPanel = panel;
+        updateReloadNotice();
+        updateClock();
+        shade.hidden = false;
+        gear.setAttribute('aria-expanded', 'true');
+        panel.style.display = '';
+        syncPanes();
+        if (!reduced.matches && switchingPanes) {
+            panel.querySelector('.settingBoxMain').animate?.([{ opacity: .55 }, { opacity: 1 }], { duration: 120 });
+        } else if (!reduced.matches && panel.animate) {
+            let from = initial ? 'translateY(20px)' : back ? 'scale(1.035)' : 'translateY(7px) scale(.95)';
+            if (nested) { from = back ? 'translateX(-24px)' : 'translateX(32px)'; }
+            panel.animate([{ opacity: .6, transform: from }, { opacity: 1, transform: 'none' }],
+                { duration: 180, easing: 'cubic-bezier(.2,.8,.25,1)' });
+        }
+        panel.focus({ preventScroll: true });
+    }
+    function close() {
+        if (!settingsPanel) { return; }
+        clearTimeout(minuteTimer);
+        if (sidebar.parentElement) { sidebarTop = sidebar.scrollTop; }
+        settingsPanel.style.display = 'none';
+        settingsPanel = null;
+        syncPanes();
+        releaseApp();
+        shade.hidden = true;
+        gear.setAttribute('aria-expanded', 'false');
+        gear.focus({ preventScroll: true });
+        applyOnSettingsClose();
+    }
+    function back() {
+        if (settingsPanel === home) { close(); return; }
+        const parent = pages.get(settingsPanel?.dataset.gtpParent);
+        if (parent && !(split && parent === manager)) {
+            const child = settingsPanel.dataset.gtpPage;
+            show(parent, true);
+            parent.querySelector(`[data-gtp-child="${child}"]`)?.focus();
+            return;
+        }
+        show(home, true);
+        if (previousTile && previousTile.isConnected) { previousTile.focus({ preventScroll: true }); }
+    }
+    function openPage(id) {
+        if (split && id === 'manager') { id = lastCategory; }
+        const page = pages.get(id);
+        if (!page) { return false; }
+        let appId = id;
+        while (pages.get(appId).dataset.gtpParent) { appId = pages.get(appId).dataset.gtpParent; }
+        previousTile = home.querySelector(`[data-gtp-builtin="${appId}"]`);
+        if (!themeOptionsReady && (id === 'tpmSetting' || page.dataset.gtpParent === 'tpmSetting')) { refreshThemeUI(); }
+        show(page);
+        if (id === 'themePicker') {
+            page.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
+        }
+        if (id === 'cache') { refreshCacheInfo(); }
+        return true;
+    }
+    function open(id) {
+        if (id === 'appBox') { show(home); }
+        else if (apps.has(id)) { openPlugin(apps.get(id)); }
+        else if (typeof id === 'string' && id.startsWith('gtp:')) { return openPage(id.slice(4)); }
+        else { return openPage(id); }
+        return true;
+    }
+
+    // Browsers can suppress the first synthesized click after an edge swipe.
+    // Only handle taps on fixed navigation controls, keeping scrollable rows native.
+    function bindNavigationButton(button, action) {
+        if (!button) { return; }
+        button.addEventListener('click', action);
+        let press;
+        button.addEventListener('touchstart', event => {
+            press = event.touches.length === 1 ? event.touches[0] : null;
+        }, { passive: true });
+        button.addEventListener('touchcancel', () => { press = null; }, { passive: true });
+        button.addEventListener('touchend', event => {
+            const start = press;
+            press = null;
+            if (!start || event.touches.length || !event.cancelable) { return; }
+            const end = event.changedTouches[0];
+            if (Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) < 10 * panelScale) {
+                event.preventDefault();
+                action();
+            }
+        }, { passive: false });
+    }
+    bindNavigationButton(gear, () => open('appBox'));
+    shade.addEventListener('click', close);
+    home.addEventListener('click', event => {
+        const tile = event.target.closest('button.gtp-app');
+        if (!tile) { return; }
+        if (tile.dataset.gtpBuiltin) { openPage(tile.dataset.gtpBuiltin); }
+        else { open(tile.dataset.gtpApp); }
     });
-};
-function marqueeInit() {
-    if (window.__gtpMarqueeBound) { return; };
-    window.__gtpMarqueeBound = true;
-    if (typeof setInterval != "function") { return; };
-    setInterval(marqueeTick, marqueeSpeed);
-    /* 展开下拉框 / 失焦 / 改选期间：
-       先暂停、并把文本复位成原文 —— 这样原生弹层能按完整文本自适应宽度，
-       选项名不会被滚动位移影响。收起后（blur/change）再恢复滚动。 */
-    $(document)
-        .on('mousedown focus', ".tpmSetting.btn-switch.large.select", function () {
-            marqueePaused = true;
-            marqueeReset(this);
-        })
-        .on('blur change', ".tpmSetting.btn-switch.large.select", function () {
-            marqueePaused = false;
+    categories.addEventListener('click', event => {
+        const button = event.target.closest('.gtp-category');
+        if (!button) { return; }
+        const fromKeyboard = !event.detail;
+        openPage(button.dataset.gtpChild);
+        if (split && fromKeyboard) { button.focus({ preventScroll: true }); }
+    });
+    pages.get('tpmSetting').addEventListener('click', event => {
+        const button = event.target.closest('button[data-gtp-child]:not(.gtp-category)');
+        if (button) { openPage(button.dataset.gtpChild); }
+    });
+    pages.get('themePicker').addEventListener('click', event => {
+        const choice = event.target.closest('button.gtp-themeChoice');
+        if (!choice) { return; }
+        back();
+        if (choice.value !== MGRConf.ThemePack) { selectSettingsTheme(resolveThemePack(choice.value, false)); }
+    });
+    pages.get('removeTheme').addEventListener('click', event => {
+        const choice = event.target.closest('button.gtp-removeTheme');
+        if (!choice) { return; }
+        const uid = choice.value;
+        if (!confirm(SelLang.menu.UsrUninstall + "\n" + themePackNameByUID(uid) + " ?")) { return; }
+        if (!uninstallTheme(uid)) { return; }
+        back();
+        if (MGRConf.ThemePack === uid) { selectSettingsTheme(testmain001); }
+        else { refreshThemeUI(); }
+    });
+    document.getElementById('UsrInstall').addEventListener('click', () => document.getElementById('ThemePackUpload').click());
+
+    function bindIconColumns(panel) {
+        const input = panel.querySelector('#IconColumns');
+        const [less, more] = panel.querySelectorAll('.gtp-stepper button');
+        function setColumns(value) {
+            const count = Number.isInteger(value) ? Math.max(1, Math.min(maxIconColumns, value)) : Number(MGRConf.IconColumns);
+            if (input.value !== String(count)) { input.value = String(count); }
+            less.disabled = count === 1;
+            more.disabled = count === maxIconColumns;
+            if (MGRConf.IconColumns === input.value) { return; }
+            MGRConf.IconColumns = input.value;
+            document.querySelector('.gtp-game')?.style.setProperty('--gtp-icon-columns', input.value);
+            upLocal();
+        }
+        setColumns(Number(MGRConf.IconColumns));
+        less.addEventListener('click', () => setColumns(Number(MGRConf.IconColumns) - 1));
+        more.addEventListener('click', () => setColumns(Number(MGRConf.IconColumns) + 1));
+        input.addEventListener('input', () => {
+            if (input.value && input.validity.valid) { setColumns(input.valueAsNumber); }
         });
-};
+        input.addEventListener('change', () => setColumns(input.valueAsNumber));
+    }
+
+    function bindDisplay(panel) {
+        if (panel.querySelector('#IconColumns')) { bindIconColumns(panel); }
+        const layout = panel.querySelector('#MobileLayout');
+        layout.addEventListener('change', () => {
+            const mobile = layout.checked;
+            const value = mobile ? 'checked' : '';
+            if (MGRConf.MobileLayout === value) { return; }
+            MGRConf.MobileLayout = value;
+            upLocal();
+            // Edit the destination layout in this session. The game retains its current layout until exit.
+            const field = panel.querySelector('.gtp-columnRow, label[for="IconSize"]');
+            field.outerHTML = mobile ? settingsIconColumns() : settingsSize('IconSize', 'px');
+            const kanban = pages.get('kanban').querySelector('.gtp-list');
+            if (mobile) {
+                kanban.querySelector('label[for="KanbanSize"]')?.remove();
+                bindIconColumns(panel);
+            } else {
+                kanban.insertAdjacentHTML('beforeend', settingsSize('KanbanSize', '%'));
+            }
+        });
+    }
+
+    function bindPanel(panel) {
+        if (panel === pages.get('display')) { bindDisplay(panel); }
+        const header = panel.querySelector('.settingBoxHeader');
+        const list = panel.querySelector('.settingBoxMain');
+        bindNavigationButton(header.querySelector('.settingBoxClose'), close);
+        bindNavigationButton(header.querySelector('.settingBoxBack'), back);
+        header.querySelector('.gtp-title').addEventListener('click', () => {
+            list.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+        });
+        panel.addEventListener('keydown', event => {
+            if (event.defaultPrevented) { return; }
+            if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+            if (event.key !== 'Tab') { return; }
+            const items = [...panel.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+                .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+            const first = items[0], last = items[items.length - 1];
+            if (event.shiftKey && (event.target === first || event.target === panel)) {
+                event.preventDefault(); last?.focus();
+            } else if (!event.shiftKey && event.target === last) {
+                event.preventDefault(); first?.focus();
+            }
+        });
+        let swipe = null;
+        function resetSwipe() {
+            swipe = null;
+            const start = panel.style.transform;
+            panel.style.transform = '';
+            if (start && !reduced.matches && panel.animate) {
+                panel.animate([{ transform: start }, { transform: 'none' }], { duration: 140, easing: 'ease-out' });
+            }
+        }
+        panel.addEventListener('touchstart', event => {
+            if (swipe) { resetSwipe(); }
+            if (event.touches.length !== 1 || event.target.closest('input, select, button:not([data-gtp-child], .gtp-themeChoice, .gtp-removeTheme), textarea, a, [contenteditable]')) { return; }
+            const touch = event.touches[0];
+            const edge = panel !== home && touch.clientX - panel.getBoundingClientRect().left <= 38 * panelScale;
+            if (edge || header.contains(event.target)) {
+                swipe = { x: touch.clientX, y: touch.clientY, scale: panelScale, edge };
+            }
+        }, { passive: true });
+        panel.addEventListener('touchmove', event => {
+            if (!swipe || reduced.matches) { return; }
+            const dx = (event.touches[0].clientX - swipe.x) / swipe.scale;
+            const dy = (event.touches[0].clientY - swipe.y) / swipe.scale;
+            const distance = swipe.edge ? dx : dy;
+            if (distance > Math.abs(swipe.edge ? dy : dx)) {
+                const offset = Math.min(distance * .65, 110);
+                panel.style.transform = (swipe.edge ? 'translateX(' : 'translateY(') + offset + 'px)';
+            }
+        }, { passive: true });
+        panel.addEventListener('touchend', event => {
+            if (!swipe || event.touches.length) { return; }
+            const touch = event.changedTouches[0];
+            const dx = (touch.clientX - swipe.x) / swipe.scale;
+            const dy = (touch.clientY - swipe.y) / swipe.scale;
+            const goBack = swipe.edge && dx > 64 && dx > Math.abs(dy) * 1.6;
+            const dismiss = !swipe.edge && dy > 72 && dy > Math.abs(dx) * 1.6;
+            if (!goBack && !dismiss) { resetSwipe(); return; }
+            swipe = null;
+            panel.style.transform = '';
+            if (event.cancelable) { event.preventDefault(); }
+            if (goBack) { back(); } else { close(); }
+        }, { passive: false });
+        panel.addEventListener('touchcancel', resetSwipe, { passive: true });
+        dragScrollInit(list);
+    }
+
+
+    function localized(value) {
+        if (typeof value === 'string') { return value; }
+        const label = value && (value[LAConf] || value.en || value.sc || value.ja || value.tc);
+        return typeof label === 'string' ? label : '';
+    }
+    function pluginError(root, error) {
+        console.error('GuguTownSettings:', error);
+        const message = document.createElement('div');
+        message.className = 'gtp-text';
+        message.setAttribute('role', 'alert');
+        message.textContent = SelLang.menu.AppError;
+        root.replaceChildren(message);
+    }
+    function disposePlugin(callback) {
+        try { Promise.resolve(callback()).catch(error => console.error('GuguTownSettings:', error)); }
+        catch (error) { console.error('GuguTownSettings:', error); }
+    }
+
+    // Standard app fields use the same controls as the built-in settings.
+    // Plugins own their values and storage. Read them only when the app opens.
+    function mountFields(root, fields, context) {
+        const list = document.createElement('div');
+        list.className = 'gtp-list';
+        root.appendChild(list);
+        for (const field of fields) {
+            const action = field.type === 'button';
+            const toggle = field.type === 'switch';
+            const row = document.createElement(action ? 'button' : 'label');
+            row.className = 'gtp-row';
+            const text = document.createElement('span');
+            text.className = 'gtp-copy';
+            text.textContent = localized(field.label);
+            row.appendChild(text);
+            let control;
+            if (action) {
+                control = row;
+                row.type = 'button';
+                row.insertAdjacentHTML('beforeend', settingGlyph('next'));
+            } else if (field.type === 'select') {
+                control = document.createElement('select');
+                control.className = 'gtp-fieldSelect';
+                for (const item of field.options) {
+                    control.add(new Option(localized(item.label), item.value));
+                }
+                row.appendChild(control);
+            } else {
+                control = document.createElement('input');
+                if (toggle) {
+                    control.type = 'checkbox';
+                    control.className = 'gtp-switch';
+                    control.setAttribute('role', 'switch');
+                    row.appendChild(control);
+                } else {
+                    control.type = 'number';
+                    for (const key of ['min', 'max', 'step']) {
+                        if (field[key] != null) { control[key] = field[key]; }
+                    }
+                    const wrap = document.createElement('i');
+                    wrap.className = 'gtp-number';
+                    wrap.append(control, localized(field.unit));
+                    row.appendChild(wrap);
+                }
+            }
+            function refresh() {
+                if (toggle) { control.checked = !!field.get(); }
+                else if (!action) { control.value = field.get(); }
+            }
+            refresh();
+            control.addEventListener(action ? 'click' : 'change', async () => {
+                if (control.disabled) { return; }
+                if (field.type === 'number' && (!control.value || !control.reportValidity())) { refresh(); return; }
+                row.querySelector('.gtp-appError')?.remove();
+                try {
+                    const value = toggle ? control.checked : field.type === 'number' ? control.valueAsNumber : control.value;
+                    const task = action ? field.run(context) : field.set(value, context);
+                    if (task && typeof task.then === 'function') {
+                        control.disabled = true;
+                        await task;
+                    }
+                } catch (error) {
+                    if (!context.signal.aborted) {
+                        console.error('GuguTownSettings:', error);
+                        const message = document.createElement('small');
+                        message.className = 'gtp-appError';
+                        message.setAttribute('role', 'alert');
+                        message.textContent = SelLang.menu.ActionError;
+                        text.appendChild(message);
+                    }
+                } finally {
+                    control.disabled = false;
+                    if (!context.signal.aborted) {
+                        try { refresh(); } catch (error) { pluginError(root, error); }
+                    }
+                }
+            }, { signal: context.signal });
+            list.appendChild(row);
+        }
+    }
+
+    // Each open gets a fresh content root and abort signal. Late async work stays detached.
+    function openPlugin(app) {
+        previousTile = app.row;
+        const panel = document.createElement('div');
+        panel.className = 'settingCOMP settingBox gtp-settings gtp-external';
+        panel.tabIndex = -1;
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.setAttribute('aria-label', app.name);
+        panel.innerHTML = settingsHeader(settingsText(app.name), app.tile) + '<div class="settingBoxMain"></div>';
+        document.body.appendChild(panel);
+        const root = panel.querySelector('.settingBoxMain');
+        show(panel);
+        const controller = new AbortController();
+        const session = activeApp = { app, panel, controller };
+        const context = {
+            language: LAConf, signal: controller.signal,
+            back: () => { if (activeApp === session) { back(); } },
+            close: () => { if (activeApp === session) { close(); } }
+        };
+        function done(cleanup) {
+            if (typeof cleanup !== 'function') { return; }
+            if (activeApp === session) { session.cleanup = cleanup; }
+            else { disposePlugin(cleanup); }
+        }
+        function failed(error) {
+            if (activeApp === session) { pluginError(root, error); }
+        }
+        try {
+            if (app.fields) { mountFields(root, app.fields, context); return; }
+            root.classList.add('gtp-custom');
+            const result = app.mount(root, context);
+            if (typeof result === 'function') { done(result); }
+            else if (result) { Promise.resolve(result).then(done, failed); }
+        } catch (error) { failed(error); }
+    }
+
+    function unregister(id) {
+        const app = apps.get(id);
+        if (!app) { return false; }
+        apps.delete(id);
+        app.row.remove();
+        if (activeApp?.app === app) { back(); }
+        return true;
+    }
+    function register(spec) {
+        const id = spec?.id;
+        const name = localized(spec?.name).trim();
+        if (typeof id !== 'string' || !/^[a-zA-Z0-9][\w.-]*$/.test(id) ||
+            ['appBox', 'tpmSetting', 'langSetting'].includes(id) || !name) {
+            throw new TypeError('GuguTownSettings.register requires a plugin id and name');
+        }
+        const fields = spec.fields;
+        if (fields != null) {
+            if (!Array.isArray(fields) || !fields.length || spec.mount != null) {
+                throw new TypeError('Provide either a non-empty fields array or mount(root, context)');
+            }
+            for (const field of fields) {
+                if (!localized(field?.label) || !['switch', 'number', 'select', 'button'].includes(field.type) ||
+                    (field.type === 'select' && (!Array.isArray(field.options) || !field.options.length)) ||
+                    (field.type === 'button' ? typeof field.run !== 'function' :
+                        typeof field.get !== 'function' || typeof field.set !== 'function')) {
+                    throw new TypeError('Invalid settings field in ' + id);
+                }
+            }
+        } else if (typeof spec.mount !== 'function') {
+            throw new TypeError('Missing mount(root, context) or fields for ' + id);
+        }
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'settingCOMP appIcons gtp-app';
+        row.dataset.gtpApp = id;
+        const tile = settingTile('plugin', typeof spec.icon === 'string' ? settingsText(spec.icon) : '');
+        const desc = localized(spec.description);
+        row.title = desc ? name + ' — ' + desc : name;
+        if (desc) { row.setAttribute('aria-description', desc); }
+        row.innerHTML = `${tile}<span class="gtp-appName">${settingsText(name)}</span>`;
+        const prior = apps.get(id);
+        if (prior) {
+            prior.row.replaceWith(row);
+            if (previousTile === prior.row) { previousTile = row; }
+            if (activeApp?.app === prior) { back(); }
+        } else {
+            grid.appendChild(row);
+        }
+        const app = { name, mount: spec.mount, fields, row, tile };
+        apps.set(id, app);
+        return () => apps.get(id) === app && unregister(id);
+    }
+    window.GuguTownSettings = Object.freeze({ version: 1, register, unregister, open, back, close });
+    window.dispatchEvent(new CustomEvent('gugutown:settings-ready', { detail: window.GuguTownSettings }));
+
+}
+
+/* Touch uses native scrolling. On desktop, drag the label or free space without toggling a switch. */
+function dragScrollInit(list) {
+    list.addEventListener('mousedown', event => {
+        if (event.button !== 0 || list.scrollHeight <= list.clientHeight) { return; }
+        const control = event.target.closest('input,select,button,textarea,a,audio,[contenteditable]');
+        if (control && !event.target.closest('[data-gtp-child], .gtp-themeChoice, .gtp-removeTheme')) { return; }
+        const startY = event.clientY, top = list.scrollTop;
+        let dragging = false;
+        function move(e) {
+            const distance = e.clientY - startY;
+            if (!dragging && Math.abs(distance) < 5) { return; }
+            dragging = true;
+            list.classList.add('gtpDragging');
+            e.preventDefault();
+            list.scrollTop = top - distance;
+        }
+        function end() {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', end);
+            window.removeEventListener('blur', end);
+            list.classList.remove('gtpDragging');
+            if (!dragging) { return; }
+            function suppress(e) { e.preventDefault(); e.stopPropagation(); }
+            list.addEventListener('click', suppress, true);
+            setTimeout(() => list.removeEventListener('click', suppress, true), 0);
+        }
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', end);
+        window.addEventListener('blur', end);
+    });
+}
 
 insSettingHTML();
-insTPMSettingIcon(); insTPMSettingHTML();
-insLangSettingIcon(); insLangSettingHTML();
-dragScrollInit();
-marqueeInit();
+initSettings();
 
 /* HomePage */
 
@@ -5947,52 +7943,15 @@ marqueeInit();
   Window Size Check
 */
 
-/* 看板娘位置重置 */
-function KanbanPosReset() {
-    if ($(".Kanban#Main").length == 0) {
-        return;
-    };
-    let $this = $('.Kanban#Main')[0];
-    if ($(window).width() < 200) {
-        IMGPos.X = 200 - $this.clientWidth;
-        localStorage.setItem("IMGPos", JSON.stringify(IMGPos));
-    };
-    if ($(window).height() < 200) {
-        IMGPos.Y = 200 - $this.clientHeight;
-        localStorage.setItem("IMGPos", JSON.stringify(IMGPos));
-    };
-};
-
-/* 看板娘窗体自适应 Kanban Window Pos */
-window.onresize = function settingBoxPos() {
-    if ($(".Kanban#Main").length == 0) {
-        return;
-    };
-    let $this = $('.Kanban#Main')[0], rt, bo;
-    rect = $this.getBoundingClientRect();
-    if ($this.clientWidth - rect.right > 0) {
-        if ($(window).width() > 200) {
-            rt = $(window).width() - $this.clientWidth;
-        }
-        else {
-            rt = 200 - $this.clientWidth;
-        }
-        $this.style.right = rt + "px";
-        IMGPos.X = rt;
-        localStorage.setItem("IMGPos", JSON.stringify(IMGPos));
-    };
-    if ($this.clientHeight - rect.bottom > 0) {
-        if ($(window).height() > 200) {
-            bo = $(window).height() - $this.clientHeight;
-        }
-        else {
-            bo = 200 - $this.clientHeight;
-        }
-        $this.style.bottom = bo + "px";
-        IMGPos.Y = bo;
-        localStorage.setItem("IMGPos", JSON.stringify(IMGPos));
-    };
-};
+/* Keep the board reachable after rotation and on-screen keyboard changes. */
+let resizeKanbanFrame = 0;
+window.addEventListener('resize', function () {
+    if (!MGRConf.Kanban || resizeKanbanFrame) { return; }
+    resizeKanbanFrame = window.requestAnimationFrame(() => {
+        resizeKanbanFrame = 0;
+        placeKanban(document.querySelector('.Kanban#Main'));
+    });
+}, { passive: true });
 
 
 /* 看板拖拽组件已移入 gt-spine-kanban 模块（含 0.2s 点击/拖拽判定） */
@@ -6017,37 +7976,25 @@ function playAnimation(animation) {
 /* 战斗挂钩看板 Battle Hook Kanban */
 function battleCG(type) {
     if (MGRConf.Kanban != "checked") { return; };
-    if (nowTheme.INF.COMP.ImageKanban && (MGRConf.AIKanban || !nowTheme.INF.COMP.SpineKanban)) {
-        /* 图片看板娘：胜负使用 ImageKanban 的 win / lose 图
-           （若启用「图片看板娘使用角色立绘」则改用 LeftFG）。 */
-        let tIMG = nowTheme.ImageKanban, card = nowCard || MGRConf.NowCard;
-        if (!tIMG || !tIMG.uri[card]) { return; };
-        let $img = $(".Kanban.Image#Main img#Image");
-        if ($img.length == 0) { return; };
-        let lfg = imageKanbanUrl(card);
-        if (lfg) {
-            /* LeftFG 只有一张立绘：胜负都回到它，无需 win/lose 资源 */
-            $img.attr('src', lfg);
-            return;
-        };
-        let img = (type == "win") ? tIMG.win[card] : tIMG.lose[card];
-        if (img == null) { return; };
-        $img.attr('src', tIMG.asset.common + tIMG.uri[card] + img + tIMG.asset.ext);
-        setTimeout(() => {
-            let idle = tIMG.idle[card];
-            if (idle != null && $img.length > 0) {
-                $img.attr('src', tIMG.asset.common + tIMG.uri[card] + idle + tIMG.asset.ext);
-            };
-        }, 3000);
+    if (model3dKanban) { model3dKanban.play(type); return; };
+    if (nowTheme.INF.COMP.ImageKanban && !spineKanban) {
+        const tIMG = nowTheme.ImageKanban, card = nowCard || MGRConf.NowCard;
+        const art = imageKanbanUrl(tIMG, card, (type == "win") ? "win" : "lose");
+        const idle = imageKanbanUrl(tIMG, card, "idle");
+        const $img = $(".Kanban.Image#Main img#Image");
+        if (!art || !$img.length) { return; }
+        if (kanbanIdleTimer) { clearTimeout(kanbanIdleTimer); }
+        GTThemeMedia.image($img, art);
+        if (idle) { kanbanIdleTimer = setTimeout(() => GTThemeMedia.image($img, idle), 3000); }
     }
-    else if (type == "win" && nowTheme.INF.COMP.SpineKanban && !MGRConf.AIKanban) {
+    else if (type == "win" && spineKanban) {
         let $joy = $(`${KanbanAssest.anim.win}`);
         if ($joy.length > 0) {
             let spjoy = $joy[0].value.split(',');
             playAnimation([spjoy[0]]);
         };
     }
-    else if (type == "lose" && nowTheme.INF.COMP.SpineKanban && !MGRConf.AIKanban) {
+    else if (type == "lose" && spineKanban) {
         /* 必须传副本：playAnimation 内部会 push('idle')，
            直接传 KanbanAssest.anim.lose 会把 idle 追加进这个全局数组，
            打一场涨一次，导致后续胜负动作播放异常。 */
@@ -6063,26 +8010,11 @@ function battleVoice(type) {
 
 /* 管理器菜单钩子 MGR Menu Hooks */
 $(document)
-    .on('click', "#settingIconBox", function () {
-        $('.settingBox#appBox').show();
-    })
-    .on('click', ".settingCOMP.appIcons#tpmSetting", function () {
-        $('.settingBox#appBox').hide();
-        $('.settingBox#tpmSetting').show(); refreshCacheInfo();
-    })
-    .on('click', ".settingCOMP.appIcons#langSetting", function () {
-        $('.settingBox#appBox').hide();
-        $('.settingBox#langSetting').show();
-    })
-    .on('click', ".settingBoxClose", function () {
-        $('.settingBox').hide();
-    })
     .on('change', ".langSetting#Langs", function (e) {
-        if (e.target.value != LAConf) {
-            LAConf = e.target.value;
-            localStorage.setItem("LangConf_" + User, JSON.stringify(LAConf));
-            window.location.reload();
-        };
+        if (e.target.value === selectedLanguage) { return; }
+        selectedLanguage = e.target.value;
+        localStorage.setItem("LangConf_" + User, JSON.stringify(selectedLanguage));
+        updateReloadNotice();
     })
     /* 资源预加载与本地缓存 */
     .on('click', ".tpmSetting#KanbanPreload", function () {
@@ -6094,134 +8026,12 @@ $(document)
     .on('click', ".tpmSetting#KanbanCacheClearAll", function () {
         clearAssetCache(true);
     })
-    .on('change', ".tpmSetting#Themes", function (e) {
-        if (e.target.value && e.target.value != MGRConf.ThemePack) {
-            MGRConf.ThemePack = e.target.value;
-            upLocal(true);
-        };
-    })
-    .on('change', ".tpmSetting#UsrUninstall", function (e) {
-        let uid = e.target.value;
-        if (!uid) { return; };
-        if (!confirm(SelLang.menu.UsrUninstall + "\n" + themePackNameByUID(uid) + " ?")) { return; };
-        uninstallTheme(uid);
-        /* 卸载的正是当前主题包时，回退到测试主题包 */
-        if (MGRConf.ThemePack == uid) {
-            MGRConf.ThemePack = testmain001.INF.UID;
-            upLocal(true);
-            return;
-        };
-        refreshThemeUI();
-    })
-    .on('change', ".tpmSetting#OldName", function (e) {
-        let changed = false;
-        if (e.target.checked && MGRConf.OldName != "checked") {
-            MGRConf.OldName = "checked";
-            changed = true;
 
-        }
-        else if (!e.target.checked && MGRConf.OldName == "checked") {
-            MGRConf.OldName = "";
-            changed = true;
-        };
-        if (changed) {
-            if (window.location.href.indexOf("fyg_wish.php") > -1 ||
-                window.location.href.indexOf("fyg_shop.php") > -1 ||
-                window.location.href.indexOf("fyg_stat.php") > -1 ||
-                window.location.href.indexOf("fyg_ulog.php") > -1 ||
-                window.location.href.indexOf("fyg_llpw.php") > -1 ||
-                window.location.href.indexOf("fyg_byebye.php") > -1) {
-                upLocal(false);
-            }
-            else {
-                upLocal(true);
-            };
-        };
-    })
-    .on('change', ".tpmSetting#ThemeName", function (e) {
-        let changed = false;
-        if (e.target.checked && MGRConf.ThemeName != "checked") {
-            MGRConf.ThemeName = "checked";
-            changed = true;
-        }
-        else if (!e.target.checked && MGRConf.ThemeName == "checked") {
-            MGRConf.ThemeName = "";
-            changed = true;
-        };
-        if (changed) {
-            if (window.location.href.indexOf("fyg_wish.php") > -1 ||
-                window.location.href.indexOf("fyg_shop.php") > -1 ||
-                window.location.href.indexOf("fyg_ulog.php") > -1 ||
-                window.location.href.indexOf("fyg_llpw.php") > -1 ||
-                window.location.href.indexOf("fyg_byebye.php") > -1) {
-                upLocal(false);
-            }
-            else {
-                upLocal(true);
-            };
-        };
-
-    })
-    .on('change', ".tpmSetting#OriName", function (e) {
-        let changed = false;
-        if (e.target.checked && MGRConf.OriName != "checked") {
-            MGRConf.OriName = "checked";
-            changed = true;
-        }
-        else if (!e.target.checked && MGRConf.OriName == "checked") {
-            MGRConf.OriName = "";
-            changed = true;
-        };
-        if (changed) {
-            if (window.location.href.indexOf("fyg_pk.php") > -1) {
-                upLocal(true);
-            }
-            else {
-                upLocal(false);
-            };
-        };
-    })
-    .on('change', ".tpmSetting#CharName", function (e) {
-        let changed = false;
-        if (e.target.checked && MGRConf.CharName != "checked") {
-            MGRConf.CharName = "checked";
-            changed = true;
-        }
-        else if (!e.target.checked && MGRConf.CharName == "checked") {
-            MGRConf.CharName = "";
-            changed = true;
-        };
-        if (changed) {
-            if (window.location.href.indexOf("fyg_shop.php") > -1 ||
-                window.location.href.indexOf("fyg_ulog.php") > -1 ||
-                window.location.href.indexOf("fyg_llpw.php") > -1 ||
-                window.location.href.indexOf("fyg_byebye.php") > -1) {
-                upLocal(false);
-            }
-            else {
-                upLocal(true);
-            };
-        };
-    })
-    .on('change', ".tpmSetting#CharFGCG", function (e) {
-        let changed = false;
-        if (e.target.checked && MGRConf.CharFGCG != "checked") {
-            MGRConf.CharFGCG = "checked";
-            changed = true;
-        }
-        else if (!e.target.checked && MGRConf.CharFGCG == "checked") {
-            MGRConf.CharFGCG = "";
-            changed = true;
-        };
-        if (changed) {
-            if (window.location.href.indexOf("fyg_pk.php") > -1 ||
-                window.location.href.indexOf("fyg_equip.php") > -1) {
-                upLocal(true);
-            }
-            else {
-                upLocal(false);
-            };
-        };
+    .on('change', '.tpmSetting#OldName, .tpmSetting#ThemeName, .tpmSetting#OriName, .tpmSetting#CharName, .tpmSetting#CharFGCG', function () {
+        const value = this.checked ? "checked" : "";
+        if (MGRConf[this.id] === value) { return; }
+        MGRConf[this.id] = value;
+        upLocal();
     })
     .on('change', ".tpmSetting#DetailCG", function (e) {
         /* 只影响角色详情页的 CG；列表页不变。
@@ -6229,7 +8039,7 @@ $(document)
         let want = e.target.checked ? "checked" : "";
         if (MGRConf.DetailCG != want) {
             MGRConf.DetailCG = want;
-            upLocal(false);
+            upLocal();
             if (window.location.href.indexOf("fyg_equip.php") > -1) {
                 cgImgAdd();
             };
@@ -6238,54 +8048,46 @@ $(document)
     .on('change', ".tpmSetting#Kanban", function (e) {
         if (e.target.checked && MGRConf.Kanban != "checked") {
             MGRConf.Kanban = "checked";
-            upLocal(false);
+            upLocal();
             insKanbanHTML();
         }
         else if (!e.target.checked && MGRConf.Kanban == "checked") {
             MGRConf.Kanban = "";
-            $(".Kanban.SpineTool#Shell").remove();
-            $(".Kanban.Spine#Main").remove();
-            $(".Kanban.Image#Main").remove();
-            upLocal(false);
+            removeKanban();
+            upLocal();
         };
     })
     .on('change', ".tpmSetting#AIKanban", function (e) {
-        if (e.target.checked && MGRConf.AIKanban != "checked") {
-            MGRConf.AIKanban = "checked";
-            $(".Kanban.SpineTool#Shell").remove();
-            $(".Kanban.Spine#Main").remove();
-            upLocal(false);
-            insKanbanHTML();
-        }
-        else if (!e.target.checked && MGRConf.AIKanban == "checked") {
-            MGRConf.AIKanban = "";
-            $(".Kanban.Image#Main").remove();
-            upLocal(false);
-            insKanbanHTML();
-        };
+        const selected = e.target.checked ? "checked" : "";
+        if (selected === MGRConf.AIKanban) { return; };
+        MGRConf.AIKanban = selected;
+        upLocal();
+        if (nowTheme.INF.COMP.Model3DKanban && !nowTheme.INF.COMP.ImageKanban) { return; };
+        removeKanban();
+        insKanbanHTML();
     })
     .on('change', ".tpmSetting#ForceEquippedKanban", function (e) {
         if (e.target.checked && MGRConf.ForceEquippedKanban != "checked") {
             MGRConf.ForceEquippedKanban = "checked";
-            upLocal(false);
+            upLocal();
             /* 立刻按新策略重算看板角色 */
             getNowCard();
         }
         else if (!e.target.checked && MGRConf.ForceEquippedKanban == "checked") {
             MGRConf.ForceEquippedKanban = "";
-            upLocal(false);
+            upLocal();
             getNowCard();
         };
     })
     .on('change', ".tpmSetting#Voice", function (e) {
         if (e.target.checked && MGRConf.Voice != "checked") {
             MGRConf.Voice = "checked";
-            upLocal(false);
+            upLocal();
             charVoice("on");
         }
         else if (!e.target.checked && MGRConf.Voice == "checked") {
             MGRConf.Voice = "";
-            upLocal(false);
+            upLocal();
             charVoice("off");
         };
     })
@@ -6309,7 +8111,7 @@ $(document)
             changed = true;
         };
         if (changed) {
-            upLocal(false);
+            upLocal();
             nightCssSwitch();
         };
     })
@@ -6324,50 +8126,31 @@ $(document)
             changed = true;
         };
         if (changed) {
-            upLocal(false);
+            upLocal();
             nightCssSwitch();
         };
     })
-    .on('change', ".tpmSetting#MobileLayout", function (e) {
-        let changed = false;
-        if (e.target.checked && MGRConf.MobileLayout != "checked") {
-            MGRConf.MobileLayout = "checked";
-            changed = true;
+    .on('input change', ".tpmSetting#IconSize, .tpmSetting#KanbanSize", function (e) {
+        // A valid edit is durable even if F5 happens before blur. Leave incomplete
+        // input alone until the edit is committed, so typing a multi-digit value works.
+        let size = this.valueAsNumber;
+        if (!this.value || !this.validity.valid) {
+            if (e.type === 'input') { return; }
+            if (this.id === 'KanbanSize') {
+                this.value = MGRConf.KanbanSize;
+                return;
+            }
+            size = Number.isFinite(size) ? Math.floor(size) : Number(defConf.IconSize);
+            size = Math.min(128, Math.max(32, size));
+            this.value = String(size);
         }
-        else if (!e.target.checked && MGRConf.MobileLayout == "checked") {
-            MGRConf.MobileLayout = "";
-            changed = true;
-        };
-        if (changed) {
-            upLocal(true);
-        };
-    })
-    .on('change', ".tpmSetting#IconSize", function (e) {
-        let size = Math.floor(parseInt(e.target.value));
-        if (isNaN(size)) { size = parseInt(defConf.IconSize); };
-        /* 与 3.10.x 一致：限制在 32-128 之间 */
-        if (size < 32) { size = 32; };
-        if (size > 128) { size = 128; };
-        if (String(size) != String(MGRConf.IconSize)) {
-            MGRConf.IconSize = String(size);
-            e.target.value = size;
-            upLocal(false);
-            /* 图标大小可即时生效：重建 GTP 全局样式表 */
-            $("style#GTPCss").remove();
+        if (size === Number(MGRConf[this.id])) { return; }
+        MGRConf[this.id] = String(size);
+        upLocal();
+        if (this.id === 'IconSize') {
             GPTCss = buildGPTCss();
-            $('head').append(`<style id="GTPCss">${GPTCss}</style>`);
-        };
-    })
-    .on('change', ".tpmSetting#KanbanSize", function (e) {
-        if (e.target.value != MGRConf.KanbanSize) {
-            MGRConf.KanbanSize = e.target.value;
-            if (MGRConf.Kanban == "checked") {
-                upLocal(true);
-            }
-            else {
-                upLocal(false);
-            }
-        };
+            document.getElementById('GTPCss').textContent = GPTCss;
+        }
     })
     .on('change', ".tpmSetting#ThemePackUpload", function (e) {
         if (e.target.files.length == 0) {
@@ -6521,25 +8304,35 @@ function collectionCheck() {
 $(document)
     .on('click', ".detaillogitem", function () {
         alltRep(); alliRep();
+        safeRep(pkImgAdd, 'pkImgAdd');
     })
     .on('click', "[onclick*='jgjg(']", function () {
         /* 进入战斗：新一场开始，清掉上一场的播报记忆与残留标记。
            这样连续打同一种野怪（结果文本完全相同）也会正常播报。 */
         battleArm(true);
         charVoice("battle");
-        playAnimation(['attack', 'idle']);
+        if (model3dKanban) { model3dKanban.play("battle"); }
+        else { playAnimation(['attack', 'idle']); };
     })
     .on('click', "[onclick*='gox(']", function () {
         collecheck = false;
     })
     .ajaxSuccess(function (e, x) {
+        GTThemeMedia.releaseDetached();
         if (window.location.href.indexOf('php') > -1 || window.location.pathname == '/') {
+            if (window.location.href.indexOf('fyg_pk.php') > -1) {
+                // A JSON response can also update a battle heading. Keep result
+                // announcements restricted to the normal battle response.
+                if (!x.responseJSON) {
+                    safeRep(alltRep, 'alltRep'); safeRep(alliRep, 'alliRep');
+                }
+                safeRep(pkImgAdd, 'pkImgAdd');
+                if (!x.responseJSON) { battleCheck(); }
+                return;
+            }
             if (!x.responseJSON) {
-                if (window.location.href.indexOf('fyg_pk.php') > -1) {
-                    alltRep(); alliRep(); pkImgAdd();
-                    battleCheck();
-                };
                 if (window.location.href.indexOf('fyg_equip.php') > -1) {
+                    syncCardStats();
                     getNowCard(); alltRep(); getNowEquip(); alliRep(); cgImgAdd();
                     collectionCheck();
                 };
@@ -6573,6 +8366,7 @@ function safeRep(fn, label) {
         safeRep(alltRep, 'alltRep'); safeRep(alliRep, 'alliRep'); safeRep(pkImgAdd, 'pkImgAdd');
     }
     else if (turi.indexOf('fyg_equip.php') > -1) {
+        safeRep(syncCardStats, 'syncCardStats');
         safeRep(getNowCard, 'getNowCard'); safeRep(alltRep, 'alltRep');
         safeRep(getNowEquip, 'getNowEquip'); safeRep(alliRep, 'alliRep'); safeRep(cgImgAdd, 'cgImgAdd');
     }

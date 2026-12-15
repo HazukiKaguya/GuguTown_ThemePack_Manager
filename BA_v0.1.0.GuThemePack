@@ -1,0 +1,36 @@
+{
+	"INF": {
+		"UID": "ba3dtheme",
+		"Name": {
+			"sc": "蔚蓝档案 · 3D 看板",
+			"tc": "蔚藍檔案 · 3D 看板",
+			"ja": "ブルーアーカイブ・3D看板",
+			"en": "Blue Archive · 3D Kanban"
+		},
+		"Ver": [0, 1, 0],
+		"Build": 261211001,
+		"COMP": {
+			"Model3DKanban": true
+		}
+	},
+	"Model3DKanban": {
+		"conf": {
+			"fallback": {
+				"configUrl": "https://hazukikaguya.github.io/3D_Model_Web_Viewer_and_Kanban/assets/sample.json"
+			},
+			"舞": {
+				"actions": {
+					"tap": ["CH0155_Normal_Callsign"]
+				}
+			}
+		},
+		"actions": {
+			"idle": ["CH0155_Cafe_Idle"],
+			"tap": ["CH0155_Cafe_Reaction"],
+			"press": ["CH0155_Formation_Pickup"],
+			"battle": ["CH0155_Normal_Attack_Ing"],
+			"win": ["CH0155_Victory_Start"],
+			"lose": ["CH0155_Vital_Retreat"]
+		}
+	}
+}
