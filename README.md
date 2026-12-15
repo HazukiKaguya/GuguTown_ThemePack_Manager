@@ -1,16 +1,33 @@
-[英文](README_en.md) | 中文  
+[English](README_en.md) · **中文**
+
 # 咕咕镇主题包管理器
-气人页游咕咕镇的主题包管理器插件  
 
-## 安装  
-[从 GitHub 安装或更新脚本](https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager/raw/main/GuguTown_ThemePack_Manager.user.js) |
-[GreasyFork](https://greasyfork.org/scripts/450204)  
+在咕咕镇中切换主题、看板娘、立绘和语音，调整夜间模式及移动端布局。4.1.1 新增「脚本」应用，可为不同游戏账号安装和管理附加脚本。
 
-如需体验 3D 看板，请在「主题包管理器 → 主题包 → 安装主题包」中导入示例 [BA_v0.1.0.GuThemePack](BA_v0.1.0.GuThemePack)。
+**[安装或更新](https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager/raw/main/GuguTown_ThemePack_Manager.user.js)** · [下载 4.1.1 完整包](https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager/releases/download/v4.1.1/GuguTown_ThemePack_Manager_4.1.1.zip) · [更新说明](RELEASE_NOTES_4.1.1.md) · [Greasy Fork](https://greasyfork.org/scripts/450204)
 
-## 主题包开发文档
-[主题包开发指南](ThemePack_Development_Guide.md) | [设置应用 API](Settings_App_API.md) |
-[中文文档](ThemePack_Dev_README_zh.md)
+## 快速开始
+
+1. 使用 Tampermonkey 等用户脚本扩展安装或更新管理器。同一时间只启用一份管理器。
+2. 刷新游戏，点击齿轮。打开「主题包管理器」可以选择或导入主题，底部保留「显示」「语言」「关于」。
+3. 在「关于」确认版本。设置随改随存，关闭设置时最多刷新一次。
+
+## 脚本与可选插件
+
+登录后打开「脚本」，粘贴 HTTPS 脚本直链或选择本机的 UTF-8 `.js` / `.user.js` 文件（最大 4 MiB）。核对来源、运行范围和代码后再安装。普通脚本按当前游戏账号、站点和游戏目录分别保存。更新管理器不会自动安装任何附加脚本。
+
+| 项目 | 用途 |
+| --- | --- |
+| [时钟示例](examples/GuguTownClock.js) | 体验脚本安装和独立设置图标。 |
+| [账号清单 1.0.2](plugins/GuguTown_Account_Checklist.user.js) | 手动填入登录密钥，查看每日出击与翻牌进度。通过管理器安装时须校验配套文件并单独同意跨账号及密钥登录页使用。[中文指南](plugins/README.zh-CN.md) · [日本語](plugins/README.ja.md) |
+
+只安装可信代码。附加脚本能读取页面数据并操作账号。需要 GM 权限或外部依赖的脚本请在用户脚本扩展中安装。如果附加脚本影响页面操作，在游戏网址末尾加上 `#gtp-safe` 并刷新，停用有问题的脚本后再恢复原网址。
+
+## 主题与开发文档
+
+在「主题包管理器 → 主题包 → 安装主题包」中导入 [PCR 主题](PCR_v0.1.0.GuThemePack) 或 [BA 3D 看板示例](BA_v0.1.0.GuThemePack)。可在「素材与缓存」分批预加载文件。
+
+[主题包开发指南](ThemePack_Development_Guide.md) · [中文文档](ThemePack_Dev_README_zh.md) · [设置应用 API](Settings_App_API.md)
 
 ## 赞助    
 如果你喜欢本插件，你可以点击以下Vultr链接并注册使用来支持我。    
@@ -22,6 +39,8 @@
 ![image](https://user-images.githubusercontent.com/35645329/188587836-b063a430-8b91-466f-829b-ab14457efd49.png)![image](https://user-images.githubusercontent.com/35645329/188587776-dc0ff056-704b-48f1-b803-8c32ffb478f7.png)
 
 ## 更新记录
+**4.1.1** 新增独立的脚本安装与管理应用，支持 HTTPS 直链、本机文件和反向代理目录。设置选项改用可返回的列表。完整包包含可选的账号清单 1.0.2 和时钟示例。[完整更新说明](RELEASE_NOTES_4.1.1.md)
+
 **4.1.0** 修复部分对局中对手立绘不显示、离开角色详情页后看板仍停留在预览角色的问题。设置改动立即保存，关闭设置时最多刷新一次。新增横屏双栏设置、移动端每行装备数量调整和 3D 看板支持，优化夜间模式与素材分批预加载。[完整更新说明](RELEASE_NOTES_4.1.0.md)
 
 4.0.3 修复冥的主题资源路径错误的问题，增加了主题包资源预加载功能；   

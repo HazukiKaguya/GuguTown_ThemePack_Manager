@@ -1,6 +1,6 @@
 # GuguTown ThemePack Manager 4.x — Custom Theme Pack Developer Guide
 
-Applies to **GuguTown ThemePack Manager 4.1.0**. The [PCR pack](PCR_v0.1.0.GuThemePack) demonstrates image and Spine assets. The [BA pack](BA_v0.1.0.GuThemePack) demonstrates the embedded 3D viewer.
+Applies to **GuguTown ThemePack Manager 4.1.1**. The [PCR pack](PCR_v0.1.0.GuThemePack) demonstrates image and Spine assets. The [BA pack](BA_v0.1.0.GuThemePack) demonstrates the embedded 3D viewer.
 
 ---
 
@@ -367,7 +367,7 @@ For a static image, point all three states to the same file.
 
 The standalone module reads the same JSON on any page. Put the complete
 `SpineKanban` object in a `data-gt-spine` attribute and load the module used by
-ThemePack Manager 4.1.0.
+ThemePack Manager 4.1.1.
 
 ```html
 <div data-gt-spine='{
