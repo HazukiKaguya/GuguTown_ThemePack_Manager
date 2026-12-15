@@ -26,7 +26,7 @@
 /* eslint-env jquery */
 'use strict';
 if (window.location.pathname.indexOf('php') == -1 && window.location.pathname != '/') {
-    if (!window.location.pathname.endsWith('/') || !document.querySelector?.('input#xemi')) { return; }
+    return;
 };
 
 /*
@@ -95,10 +95,6 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "ScriptList": "已安装",
                 "ScriptEmpty": "尚未安装脚本",
                 "ScriptScope": "普通脚本仅用于当前账号。支持普通 JS 和无需扩展权限的用户脚本。",
-                "ScriptSharedScope": "账号清单将在本站的密钥登录页和所有游戏账号下运行。只允许与管理器内置校验值一致的版本。",
-                "ScriptSharedConsent": "允许账号清单在本站跨账号运行并访问密钥登录页",
-                "ScriptSharedMismatch": "账号清单的版本或内容不匹配。请使用本版管理器附带的原始文件。",
-                "ScriptSharedBadge": "本站所有账号",
                 "ScriptReview": "安装前确认",
                 "ScriptOrigin": "来源",
                 "ScriptSite": "仅在此站点和目录运行",
@@ -360,10 +356,6 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "ScriptList": "已安裝",
                 "ScriptEmpty": "尚未安裝腳本",
                 "ScriptScope": "一般腳本僅用於目前帳號。支援一般 JS 與無需擴充權限的使用者腳本。",
-                "ScriptSharedScope": "帳號清單將在本站的密鑰登入頁與所有遊戲帳號下執行。僅允許符合管理器內建校驗值的版本。",
-                "ScriptSharedConsent": "允許帳號清單跨帳號執行並存取本站的密鑰登入頁",
-                "ScriptSharedMismatch": "帳號清單的版本或內容不符。請使用本版管理器隨附的原始檔案。",
-                "ScriptSharedBadge": "本站所有帳號",
                 "ScriptReview": "安裝前確認",
                 "ScriptOrigin": "來源",
                 "ScriptSite": "僅在此網站和目錄執行",
@@ -624,10 +616,6 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "ScriptList": "インストール済み",
                 "ScriptEmpty": "まだインストールされていません",
                 "ScriptScope": "一般のスクリプトは現在のアカウントで動作します。通常のJSと拡張機能の権限が不要なユーザースクリプトに対応します。",
-                "ScriptSharedScope": "アカウント一覧は、このサイトの鍵ログイン画面と全アカウントで動作します。管理器の照合値と一致する版だけが対象です。",
-                "ScriptSharedConsent": "アカウント一覧をこのサイトの全アカウントと鍵ログイン画面で使うことを許可する",
-                "ScriptSharedMismatch": "アカウント一覧の内容が一致しません。この管理器に同梱されたファイルを使用してください。",
-                "ScriptSharedBadge": "全アカウント",
                 "ScriptReview": "インストールの確認",
                 "ScriptOrigin": "提供元",
                 "ScriptSite": "実行するサイト・ディレクトリ",
@@ -889,10 +877,6 @@ const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
                 "ScriptList": "Installed",
                 "ScriptEmpty": "No scripts installed yet",
                 "ScriptScope": "Ordinary scripts run on this account. Supports plain JS and userscripts that need no extension privileges.",
-                "ScriptSharedScope": "Account Checklist runs on this site's key login page and across all its accounts. Only the verified version bundled with this manager can use this scope.",
-                "ScriptSharedConsent": "Allow Account Checklist on the key login page and for every account on this site",
-                "ScriptSharedMismatch": "Account Checklist does not match this manager. Use the original bundled file.",
-                "ScriptSharedBadge": "All site accounts",
                 "ScriptReview": "Review script",
                 "ScriptOrigin": "Source",
                 "ScriptSite": "Restricted to this site and directory",
@@ -6227,12 +6211,6 @@ button.gtp-choice::before {
 #gtp-scripts #gtp-scriptFetch { flex: none; }
 #gtp-scripts :is(#gtp-scriptFetch, #gtp-scriptInstall) { color: white !important; background: #216bd6 !important; }
 #gtp-scripts #gtp-scriptRemove { color: #ffaaa8 !important; }
-#gtp-scripts .gtp-scriptSharedConsent {
-    display: flex; align-items: center; min-height: 44px; gap: 10px; margin: 10px 0;
-    padding: 10px; border-radius: 12px; background: #22324c; color: #d8e9ff;
-}
-#gtp-scripts #gtp-scriptSharedConsent { appearance: auto; width: 20px; height: 20px; flex: none; accent-color: var(--blue); }
-#gtp-scripts #gtp-scriptInstall:disabled { opacity: .44; cursor: default; }
 #gtp-scripts #gtp-scriptChoose {
     margin: 16px 0 0; border-top: 1px solid var(--line); padding: 15px 0 9px; color: #97c6ff !important;
 }
@@ -7387,7 +7365,7 @@ if (MGRConf.Kanban) {
 };
 
 /* Begin embedded user scripts */
-// The form stays mounted while a choice is open. Also used inside the checklist's ShadowRoot.
+// The form stays mounted while a choice is open.
 function createSettingChoices(content, scroller, cancelLabel) {
     let active;
     function back() {
@@ -7720,23 +7698,13 @@ const GTScriptStore = (() => {
 const GTScriptRuntime = (() => {
     const site = GTScriptSite;
     const key = site.suffix ? 'GTM_mount_v1' + site.suffix + ':' + User : 'GTM_scripts_v1_' + User;
-    // This slot is outside the 64-hex account ID space. A metadata declaration
-    // alone must never give a third-party script access to the login page.
-    const sharedId = 'gtp:account-checklist';
-    const sharedKey = 'GTM_account_checklist_v1' + site.suffix;
-    const sharedName = 'GuguTown Account Checklist';
-    const sharedNamespace = 'https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager';
-    const sharedHash = '1395b3788e18fd0e18662ed5e7e9b031e610fff3751645b84f6a9eb53b70cb9b';
     const signedIn = typeof User === 'string' && !!User.trim() && User !== '_';
     const failed = new Set();
     const safeMode = window.location.hash === '#gtp-safe';
     const maxBytes = 4 * 1024 * 1024;
-    function approvals(includeShared = true) {
+    function approvals() {
         const enabled = new Map();
         try {
-            if (includeShared && localStorage.getItem(sharedKey) === sharedHash) {
-                enabled.set(sharedId, sharedHash);
-            }
             const entries = JSON.parse(localStorage.getItem(key) || '[]');
             const valid = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
             for (const pair of entries) {
@@ -7757,41 +7725,29 @@ const GTScriptRuntime = (() => {
     }
     function parse(source, name) { return GTScriptSource.parse(source, name, site.origin, site.base); }
 
-    function pinned(row, meta) {
-        return row.id === sharedId && row.owner === null && row.hash === sharedHash &&
-            row.name === sharedName && row.namespace === sharedNamespace &&
-            meta.name === sharedName && meta.namespace === sharedNamespace;
-    }
     async function verified(row) {
         if (!belongsHere(row) || typeof row.source !== 'string' || row.source.length > maxBytes ||
             await digest(row.source) !== row.hash) { return null; }
         const meta = parse(row.source, row.filename);
         if (meta.unsupported.length) { return null; }
-        if (row.id === sharedId) { return pinned(row, meta) ? meta : null; }
         return row.owner === User && await identity(meta) === row.id ? meta : null;
     }
 
-    async function save(row, expectedHash, remove = false, consent = false) {
-        const shared = row.id === sharedId;
+    async function save(row, expectedHash, remove = false) {
         const enable = !remove && row.enabled;
-        if (enable && (!signedIn || (shared && !consent) || !await verified(row))) {
+        if (enable && (!signedIn || !await verified(row))) {
             throw new Error('unverified');
         }
         if (remove) { await GTScriptStore.remove(row.id, expectedHash); }
         else { await GTScriptStore.put(row, expectedHash); }
         // A second copy of the approved digest prevents an edited or stale database entry
         // from becoming executable merely because the scripts database contains it.
-        if (shared) {
-            if (enable) { localStorage.setItem(sharedKey, sharedHash); }
-            else { localStorage.removeItem(sharedKey); }
-        } else {
-            const enabled = approvals(false);
-            if (enable) { enabled.set(row.id, row.hash); }
-            else { enabled.delete(row.id); }
-            if (enabled.size) { localStorage.setItem(key, JSON.stringify([...enabled])); }
-            else { localStorage.removeItem(key); }
-        }
-        scriptsNeedReload = signature(approvals()) !== signature(baseline);
+        const enabled = approvals();
+        if (enable) { enabled.set(row.id, row.hash); }
+        else { enabled.delete(row.id); }
+        if (enabled.size) { localStorage.setItem(key, JSON.stringify([...enabled])); }
+        else { localStorage.removeItem(key); }
+        scriptsNeedReload = signature(enabled) !== signature(baseline);
         updateReloadNotice();
         if (!settingsPanel) { applyOnSettingsClose(); }
     }
@@ -7821,10 +7777,8 @@ const GTScriptRuntime = (() => {
         const path = site.page;
         const game = signedIn && /^\/fyg_[\w-]+\.php$/.test(path) &&
             !/^\/fyg_(login|llpw|byebye|reg|register|logout)\.php$/.test(path);
-        const keyLogin = (path === '/fyg_llpw.php' && signedIn) ||
-            (['/', '/index.php', '/fyg_llpw.php'].includes(path) && document.querySelector('input#xemi'));
-        if (!game && !(keyLogin && baseline.has(sharedId))) { return; }
-        const ids = game ? [...baseline.keys()] : [sharedId];
+        if (!game) { return; }
+        const ids = [...baseline.keys()];
         let records;
         try { records = await GTScriptStore.getEnabled(ids); }
         catch { ids.forEach(id => failed.add(id)); return; }
@@ -7840,7 +7794,7 @@ const GTScriptRuntime = (() => {
         }
     }
     return { start, save, digest, identity, approvals, failed, maxBytes, safeMode,
-        signedIn, sharedId, sharedName, pinned, verified, parse, belongsHere };
+        signedIn, verified, parse, belongsHere };
 })();
 
 // One settings session at a time. Leaving the app drops pending code and cancels downloads.
@@ -7876,12 +7830,12 @@ function mountScriptApp(panel) {
         cancelRead();
         root.replaceChildren();
     }
-    async function change(row, previous, remove = false, consent = false) {
+    async function change(row, previous, remove = false) {
         if (saving || disposed) { return; }
         saving = true;
         cancelRead();
         try {
-            await runtime.save(row, previous, remove, consent);
+            await runtime.save(row, previous, remove);
             runtime.failed.delete(row.id);
             if (!disposed) { listPage(row.id); }
         } catch (error) {
@@ -7891,16 +7845,13 @@ function mountScriptApp(panel) {
             }
         } finally { saving = false; }
     }
-    function details(row, meta, { old, installed = false, link, reenable = false } = {}) {
+    function details(row, meta, { old, installed = false, link } = {}) {
         cancelRead();
         detail = true;
-        const shared = row.id === runtime.sharedId;
-        const mismatch = shared && !runtime.pinned(row, meta);
-        const blocked = mismatch || meta.unsupported.length > 0;
-        const same = !reenable && old?.hash === row.hash && old.source === row.source &&
-            (!shared || runtime.pinned(old, meta));
+        const blocked = meta.unsupported.length > 0;
+        const same = old?.hash === row.hash && old.source === row.source;
         const install = !installed && !blocked && !same;
-        const label = reenable ? menu.ScriptOn : old ? menu.ScriptReplace : menu.ScriptInstall;
+        const label = old ? menu.ScriptReplace : menu.ScriptInstall;
         const version = [old?.version, row.version].filter((v, i, a) => v && a.indexOf(v) === i).join(' → ');
         root.innerHTML = `<section class="gtp-scriptCard">
             <h3>${installed ? menu.ScriptList : menu.ScriptReview}</h3>
@@ -7916,39 +7867,25 @@ function mountScriptApp(panel) {
             </dl>
             <details><summary>${menu.ScriptCode}</summary><pre tabindex="0" dir="ltr"></pre></details>
             ${install ? `<p class="gtp-scriptWarning">${menu.ScriptTrust}</p>` : ''}
-            ${shared && !mismatch ? `<p class="gtp-scriptWarning">${menu.ScriptSharedScope}</p>` : ''}
-            ${install && shared ? `<label class="gtp-scriptSharedConsent">
-                <input type="checkbox" id="gtp-scriptSharedConsent" autocomplete="off">
-                <span>${menu.ScriptSharedConsent}</span></label>` : ''}
             ${status}
             <div class="gtp-scriptButtons">
                 <button type="button" id="gtp-scriptCancel">${installed ? menu.Back : menu.ScriptCancel}</button>
                 ${installed ? `<button type="button" id="gtp-scriptRemove">${menu.ScriptRemove}</button>` :
-                    !install ? '' : `<button type="button" id="gtp-scriptInstall" ${shared ? 'disabled' : ''}>${label}</button>`}
+                    !install ? '' : `<button type="button" id="gtp-scriptInstall">${label}</button>`}
             </div>
         </section>`;
         scroller.scrollTop = 0;
         const code = find('details');
         code.ontoggle = () => { code.querySelector('pre').textContent = code.open ? row.source : ''; };
-        if (mismatch) { message(menu.ScriptSharedMismatch); }
-        else if (blocked) { message(menu.ScriptUnsupported + ' ' + meta.unsupported.join(', '), link); }
+        if (blocked) { message(menu.ScriptUnsupported + ' ' + meta.unsupported.join(', '), link); }
         else if (same) { message(menu.ScriptSame); }
         find('#gtp-scriptCancel').onclick = () => listPage(row.id);
         const action = find(installed ? '#gtp-scriptRemove' : '#gtp-scriptInstall');
         if (action) {
-            const consent = find('#gtp-scriptSharedConsent');
-            let accepted = false;
-            if (consent) {
-                consent.onclick = event => {
-                    accepted = event.isTrusted && consent.checked;
-                    action.disabled = !accepted;
-                };
-            }
             action.onclick = event => {
                 if (!event.isTrusted || saving) { return; }
-                if (shared && !installed && !(accepted && consent?.checked)) { return; }
                 if (installed && !window.confirm(menu.ScriptDelete + '\n' + row.name)) { return; }
-                change(row, installed ? row.hash : old?.hash ?? null, installed, accepted);
+                change(row, installed ? row.hash : old?.hash ?? null, installed);
             };
         }
         panel.focus({ preventScroll: true });
@@ -7989,16 +7926,14 @@ function mountScriptApp(panel) {
             error = menu.ScriptInvalid;
             if (file && !/\.js$/i.test(file.name)) { throw new Error('file'); }
             if (input.file.size > runtime.maxBytes) { throw new Error('size'); }
-            const decoded = new TextDecoder('utf-8', { fatal: true }).decode(await input.file.arrayBuffer());
-            const meta = runtime.parse(decoded, input.name);
-            const shared = meta.name === runtime.sharedName;
-            const source = shared ? decoded.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n') : decoded;
+            const source = new TextDecoder('utf-8', { fatal: true }).decode(await input.file.arrayBuffer());
+            const meta = runtime.parse(source, input.name);
             error = menu.ScriptStorage;
-            const id = shared ? runtime.sharedId : await runtime.identity(meta);
+            const id = await runtime.identity(meta);
             const hash = await runtime.digest(source);
-            const row = { id, site: meta.scope, owner: shared ? null : User, source, hash, name: meta.name, version: meta.version,
+            const row = { id, site: meta.scope, owner: User, source, hash, name: meta.name, version: meta.version,
                 namespace: meta.namespace, enabled: true, origin: input.origin, filename: input.name };
-            const old = shared && !runtime.pinned(row, meta) ? null : await GTScriptStore.get(id);
+            const old = await GTScriptStore.get(id);
             if (current === generation) { details(row, meta, { old, link }); }
         } catch (reason) {
             if (current === generation) { message(reason.message === 'size' ? menu.ScriptTooLarge : error, link); }
@@ -8008,7 +7943,7 @@ function mountScriptApp(panel) {
     async function renderList(container, focusId) {
         try {
             const rows = (await GTScriptStore.list()).filter(row => runtime.belongsHere(row) &&
-                (row.id === runtime.sharedId || (runtime.signedIn && row.owner === User)));
+                runtime.signedIn && row.owner === User);
             if (!root.contains(container)) { return; }
             const approved = runtime.approvals();
             container.replaceChildren();
@@ -8016,17 +7951,12 @@ function mountScriptApp(panel) {
                 container.innerHTML = `<div class="gtp-row gtp-meta">${menu.ScriptEmpty}</div>`;
             }
             for (const row of rows) {
-                const shared = row.id === runtime.sharedId;
-                const sharedMeta = shared && await runtime.verified(row).catch(() => null);
-                if (!root.contains(container)) { return; }
-                const mismatch = shared && !sharedMeta;
-                const on = !mismatch && row.enabled && approved.get(row.id) === row.hash;
+                const on = row.enabled && approved.get(row.id) === row.hash;
                 const line = document.createElement('div');
                 line.className = 'gtp-row';
                 line.dataset.gtpScriptId = row.id;
-                const state = mismatch ? menu.ScriptSharedMismatch :
-                    runtime.failed.has(row.id) ? menu.ScriptFailed : on ? menu.ScriptOn : menu.ScriptOff;
-                const labels = [row.version, sharedMeta && menu.ScriptSharedBadge, state];
+                const state = runtime.failed.has(row.id) ? menu.ScriptFailed : on ? menu.ScriptOn : menu.ScriptOff;
+                const labels = [row.version, state];
                 line.innerHTML = `<button type="button" class="gtp-copy gtp-scriptDetails">
                     <span><strong>${text(row.name)}</strong><small>${text(labels.filter(Boolean).join(' · '))}</small></span>
                     ${settingGlyph('next')}</button>
@@ -8035,21 +7965,15 @@ function mountScriptApp(panel) {
                 const info = line.querySelector('.gtp-scriptDetails');
                 info.onclick = () => {
                     if (saving) { return; }
-                    let meta = sharedMeta;
-                    if (!shared) {
-                        try { meta = runtime.parse(row.source, row.filename); }
-                        catch { /* A broken entry can still be removed. */ }
-                    }
+                    let meta;
+                    try { meta = runtime.parse(row.source, row.filename); }
+                    catch { /* A broken entry can still be removed. */ }
                     details(row, meta || { includes: [], excludes: [], unsupported: [menu.ScriptInvalid] }, { installed: true });
                 };
                 const toggle = line.querySelector('.gtp-scriptToggle');
-                toggle.disabled = mismatch || (!on && !runtime.signedIn);
                 toggle.onclick = event => {
                     if (!event.isTrusted || saving) { return; }
-                    const next = { ...row, enabled: !on };
-                    if (shared && !on) {
-                        if (runtime.signedIn && sharedMeta) { details(next, sharedMeta, { old: row, reenable: true }); }
-                    } else { change(next, row.hash); }
+                    change({ ...row, enabled: !on }, row.hash);
                 };
                 container.appendChild(line);
                 if (row.id === focusId) { info.focus({ preventScroll: true }); }

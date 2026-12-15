@@ -12,14 +12,9 @@ Switch themes, Kanban characters, portraits and voices in GuguTown. Customize da
 2. Refresh the game and select the gear. Open **ThemePack Manager** to pick or import a theme. **Display**, **Language** and **About** stay in the dock.
 3. Check the version in **About**. Settings save immediately. Closing settings reloads the page at most once.
 
-## Scripts and optional plugins
+## Installing and managing scripts
 
 Sign in and open **Scripts**. Paste a direct HTTPS URL or choose a local UTF-8 `.js` or `.user.js` file up to 4 MiB. Review the source, scope and code before installing. Ordinary scripts are stored separately for each game account, site and game directory. Updating the manager does not automatically install add-ons.
-
-| Add-on | What it does |
-| --- | --- |
-| [Clock example](examples/GuguTownClock.js) | Try script installation and see how a plugin adds its own settings icon. |
-| [Account Checklist 1.0.2](plugins/GuguTown_Account_Checklist.user.js) | Manually fill login keys and track daily sorties and card flips. The manager verifies the bundled file and requests separate consent for use across accounts and on the key login page. [中文指南](plugins/README.zh-CN.md) · [日本語](plugins/README.ja.md) |
 
 Install only code you trust. Scripts can read page data and act on your account. Install scripts that require GM privileges or external dependencies in your userscript extension. To recover access, append `#gtp-safe` to the game URL and reload, disable the problematic script, then return to the original URL.
 
@@ -39,7 +34,7 @@ If you like this plugin, you can click the below Vultr links and use it.
 ![image](https://user-images.githubusercontent.com/35645329/188587101-412da1d5-847f-487d-8432-b47612ec6083.png)![image](https://user-images.githubusercontent.com/35645329/188587287-845ee909-c236-4b7a-9331-15e63a15160d.png)
 
 ## Changelogs
-**4.1.1** adds the Scripts app for HTTPS and local file installs, supports reverse proxy directories and replaces standard settings dropdowns with navigable lists. The bundle includes the optional Account Checklist 1.0.2 and Clock example. [Full release notes](RELEASE_NOTES_4.1.1_en.md)
+**4.1.1** adds the Scripts app for HTTPS and local file installs, supports reverse proxy directories and replaces standard settings dropdowns with navigable lists. [Full release notes](RELEASE_NOTES_4.1.1_en.md)
 
 **4.1.0** fixes missing opponent portraits in some battles and restores your deployed character when you leave a card preview. Settings save immediately, and the page reloads at most once when you close settings. You can now use two panes in landscape mode and choose how many equipment icons appear per row on mobile. This version also adds 3D Kanban support, improves dark mode, and preloads assets in batches. [Full release notes](RELEASE_NOTES_4.1.0_en.md)
 
