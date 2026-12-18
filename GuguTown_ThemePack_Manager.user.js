@@ -5,7 +5,7 @@
 // @name:ja     咕咕镇テーマパックマネージャー
 // @namespace   https://github.com/HazukiKaguya/GuguTown_ThemePack
 // @homepage    https://github.com/HazukiKaguya/GuguTown_ThemePack_Manager
-// @version     4.1.1
+// @version     4.1.2
 // @description WebGame GuguTown ThemePack Manager.
 // @description:zh-CN 气人页游 咕咕镇 主题包管理器。
 // @description:zh-TW 氣人頁遊 咕咕鎮 主題包管理器。
@@ -26,14 +26,14 @@
 /* eslint-env jquery */
 'use strict';
 if (window.location.pathname.indexOf('php') == -1 && window.location.pathname != '/') {
-    return;
+    if (!window.location.pathname.endsWith('/') || !document.querySelector?.('input#xemi')) { return; }
 };
 
 /*
   插件基础资产
   Basic Assets
 */
-let PluginVersion = '4.1.1', timeCheck = new Date().getTime(), LAConf, User;
+let PluginVersion = '4.1.2', timeCheck = new Date().getTime(), LAConf, User;
 const nullimg = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
     defConf = {
         "ThemePack": "testmain001",
@@ -6211,6 +6211,7 @@ button.gtp-choice::before {
 #gtp-scripts #gtp-scriptFetch { flex: none; }
 #gtp-scripts :is(#gtp-scriptFetch, #gtp-scriptInstall) { color: white !important; background: #216bd6 !important; }
 #gtp-scripts #gtp-scriptRemove { color: #ffaaa8 !important; }
+#gtp-scripts #gtp-scriptInstall:disabled { opacity: .44; cursor: default; }
 #gtp-scripts #gtp-scriptChoose {
     margin: 16px 0 0; border-top: 1px solid var(--line); padding: 15px 0 9px; color: #97c6ff !important;
 }
@@ -7365,7 +7366,7 @@ if (MGRConf.Kanban) {
 };
 
 /* Begin embedded user scripts */
-// The form stays mounted while a choice is open.
+// The form stays mounted while a choice is open. Also used inside the checklist's ShadowRoot.
 function createSettingChoices(content, scroller, cancelLabel) {
     let active;
     function back() {
@@ -7551,7 +7552,7 @@ const GTScriptSource = (() => {
         const scope = new URL(basePath.endsWith('/') ? basePath : basePath + '/', site.origin).href;
         const meta = {
             origin: site.origin, scope, name: '', namespace: '', version: '', description: '', runAt: '',
-            grants: [], unsupported: [], includes: [], excludes: [], allow: [], deny: []
+            grants: [], unsupported: [], includes: [], excludes: [], allow: [], deny: [], keyLoginRequest: false
         };
         const blocked = new Set();
         // Stop scanning at the first code line. Never split and rejoin the entire source.
@@ -7587,6 +7588,8 @@ const GTScriptSource = (() => {
             } else if (key === 'run-at') {
                 meta.runAt = value;
                 if (!['document-end', 'document-idle'].includes(value)) { blocked.add('@run-at ' + value); }
+            } else if (key === 'gtm-key-login') {
+                meta.keyLoginRequest = value.toLowerCase() === 'true';
             } else if (['require', 'resource', 'connect', 'sandbox', 'run-in', 'unwrap'].includes(key) ||
                 (key === 'inject-into' && value !== 'page')) {
                 blocked.add('@' + key);
@@ -7694,6 +7697,368 @@ const GTScriptStore = (() => {
     };
 })();
 
+// User-presence approval for third-party scripts. New installations prove the
+// user with the platform authenticator (Windows Hello) or, when no platform
+// authenticator exists, a local approval key. A proof belongs to one exact
+// source hash and survives until that script changes. An approved new script
+// defaults to cross-account use; key-login access is granted separately.
+const GTAuthGuard = (() => {
+    const site = GTScriptSite;
+    const storageKey = 'GTM_script_guard_v1' + site.suffix;
+    const iterations = 600000;
+    const toB64 = value => {
+        const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+        let binary = '';
+        for (const byte of bytes) { binary += String.fromCharCode(byte); }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const fromB64 = text => {
+        const binary = atob(String(text).replace(/-/g, '+').replace(/_/g, '/'));
+        return Uint8Array.from(binary, char => char.charCodeAt(0));
+    };
+    const random = length => crypto.getRandomValues(new Uint8Array(length));
+    const fail = code => { throw new Error(code); };
+    function load() {
+        try {
+            const value = JSON.parse(localStorage.getItem(storageKey) || 'null');
+            if (value && value.version === 1 && typeof value === 'object') {
+                if (!value.grants || typeof value.grants !== 'object') { value.grants = {}; }
+                return value;
+            }
+        } catch { /* A damaged approval record never grants anything. */ }
+        return { version: 1, grants: {} };
+    }
+    function store(value) {
+        localStorage.setItem(storageKey, JSON.stringify(value));
+        return value;
+    }
+    async function platformAvailable() {
+        try {
+            const host = location.hostname;
+            if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) { return false; }
+            return typeof window.PublicKeyCredential === 'function' &&
+                await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() === true;
+        } catch { return false; }
+    }
+    function derToRaw(signature) {
+        const bytes = signature instanceof Uint8Array ? signature : new Uint8Array(signature);
+        let offset = 2;
+        if (bytes.length < 8 || bytes[0] !== 0x30) { fail('auth-crypto'); }
+        if (bytes[1] & 0x80) { fail('auth-crypto'); }
+        const read = () => {
+            if (bytes[offset++] !== 0x02) { fail('auth-crypto'); }
+            const length = bytes[offset++];
+            if (!length || length > 33 || offset + length > bytes.length) { fail('auth-crypto'); }
+            let value = bytes.slice(offset, offset + length);
+            offset += length;
+            while (value.length > 32 && value[0] === 0) { value = value.slice(1); }
+            if (value.length > 32) { fail('auth-crypto'); }
+            const result = new Uint8Array(32);
+            result.set(value, 32 - value.length);
+            return result;
+        };
+        const r = read(), s = read();
+        if (offset !== bytes.length) { fail('auth-crypto'); }
+        const raw = new Uint8Array(64);
+        raw.set(r, 0); raw.set(s, 32);
+        return raw;
+    }
+    async function enrollHello() {
+        if (!(await platformAvailable())) { fail('auth-unavailable'); }
+        let credential;
+        try {
+            credential = await navigator.credentials.create({ publicKey: {
+                challenge: random(32),
+                rp: { name: 'GuguTown ThemePack Manager', id: location.hostname },
+                user: { id: random(24), name: 'gtm-guard-' + Date.now().toString(36), displayName: 'GuguTown 脚本授权' },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+                timeout: 60000, attestation: 'none'
+            } });
+        } catch (error) { fail(error?.name === 'NotAllowedError' || error?.name === 'AbortError' ? 'auth-cancel' : error?.name === 'SecurityError' || error?.name === 'NotSupportedError' ? 'auth-unavailable' : 'auth-hello'); }
+        if (!credential || credential.type !== 'public-key' || !credential.response?.getPublicKey) { fail('auth-hello'); }
+        const publicKey = credential.response.getPublicKey();
+        if (!publicKey) { fail('auth-hello'); }
+        return { id: toB64(credential.rawId), publicKey: toB64(publicKey), algorithm: credential.response.getPublicKeyAlgorithm?.() || -7, rpId: location.hostname, createdAt: Date.now() };
+    }
+    async function proveHello(credential) {
+        if (!(await platformAvailable())) { fail('auth-unavailable'); }
+        const challenge = random(32);
+        let assertion;
+        try {
+            assertion = await navigator.credentials.get({ publicKey: {
+                challenge, rpId: credential.rpId || location.hostname, allowCredentials: [{ type: 'public-key', id: fromB64(credential.id) }],
+                userVerification: 'required', timeout: 60000
+            } });
+        } catch (error) { fail(error?.name === 'NotAllowedError' || error?.name === 'AbortError' ? 'auth-cancel' : 'auth-hello'); }
+        try {
+            const response = assertion?.response;
+            if (!response?.signature || !response.authenticatorData || !response.clientDataJSON) { fail('auth-webauthn'); }
+            const client = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
+            const authenticator = new Uint8Array(response.authenticatorData);
+            if (client.type !== 'webauthn.get' || client.origin !== location.origin || client.challenge !== toB64(challenge) ||
+                authenticator.length < 37 || (authenticator[32] & 0x05) !== 0x05) { fail('auth-webauthn'); }
+            const clientHash = new Uint8Array(await crypto.subtle.digest('SHA-256', response.clientDataJSON));
+            const signed = new Uint8Array(authenticator.length + clientHash.length);
+            signed.set(authenticator, 0); signed.set(clientHash, authenticator.length);
+            const spki = fromB64(credential.publicKey);
+            let valid = false;
+            if (credential.algorithm === -7) {
+                const key = await crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+                valid = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(response.signature), signed);
+            } else if (credential.algorithm === -257) {
+                const key = await crypto.subtle.importKey('spki', spki, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+                valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, response.signature, signed);
+            }
+            if (!valid) { fail('auth-webauthn'); }
+            return 'hello';
+        } catch (error) { fail(error?.message?.startsWith('auth-') ? error.message : 'auth-webauthn'); }
+    }
+    async function derive(passphrase, salt) {
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveBits']);
+        return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, base, 256));
+    }
+    // Center a top-layer dialog over the currently visible manager panel, not
+    // the whole browser viewport. On a phone the panel fills the viewport; on
+    // desktop the manager is a bottom-right floating sheet.
+    function centerDialog(dialog) {
+        function place() {
+            let rect = null;
+            for (const panel of document.querySelectorAll('.gtp-settings.settingBox')) {
+                if (getComputedStyle(panel).display === 'none') { continue; }
+                const box = panel.getBoundingClientRect();
+                if (box.width > 0 && box.height > 0) { rect = box; break; }
+            }
+            const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+            const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+            dialog.style.left = x + 'px';
+            dialog.style.top = y + 'px';
+        }
+        dialog.style.position = 'fixed';
+        dialog.style.inset = 'auto';
+        dialog.style.margin = '0';
+        dialog.style.transform = 'translate(-50%, -50%)';
+        place();
+        window.addEventListener('resize', place);
+        return () => window.removeEventListener('resize', place);
+    }
+    async function passwordDialog(mode, verify) {
+        return new Promise((resolve, reject) => {
+            const dialog = document.createElement('dialog');
+            dialog.setAttribute('aria-label', mode === 'setup' ? '设置本地审批密钥' : '输入本地审批密钥');
+            dialog.style.cssText = 'position:fixed;width:max-content;max-width:100vw;max-height:100dvh;padding:0;border:0;border-radius:20px;background:transparent;color-scheme:dark;overflow:visible;';
+            const host = document.createElement('div');
+            const shadow = host.attachShadow({ mode: 'open' });
+            dialog.appendChild(host);
+            shadow.innerHTML = `<style>
+                :host { color-scheme: dark; }
+                form { box-sizing: border-box; width: min(380px, 88vw); padding: 20px; border: 1px solid #4b5263; border-radius: 20px;
+                    background: #171a24; color: #f6f7fb; font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+                h3 { margin: 0 0 8px; font-size: 18px; } p { margin: 0 0 12px; color: #c3ccdc; }
+                label { display: grid; gap: 5px; margin: 10px 0; color: #dce4f1; }
+                input { box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid #4b5263; background: #0e1118; color: #fff; font: inherit; }
+                .error { min-height: 1.5em; margin: 6px 0; color: #ffb1bd; }
+                .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+                button { border: 0; border-radius: 11px; padding: 9px 16px; font: 600 14px inherit; cursor: pointer; background: #323643; color: #fff; }
+                button.primary { background: #216bd6; } button:disabled { opacity: .55; cursor: default; }
+            </style><form novalidate>
+                <h3>${mode === 'setup' ? '设置本地审批密钥' : '输入本地审批密钥'}</h3>
+                <p>${mode === 'setup'
+                    ? '当前浏览器无法使用 Windows Hello 平台验证器。请设置一个独立的本地审批密钥（至少 10 位），用于确认安装脚本和开放密钥登录页权限。它不能是游戏登录密钥。'
+                    : '请输入首次安装第三方脚本时设置的本地审批密钥。'}</p>
+                <label>${mode === 'setup' ? '新审批密钥' : '审批密钥'}<input type="password" name="pass" autocomplete="off" spellcheck="false" required></label>
+                ${mode === 'setup' ? '<label>再次输入<input type="password" name="repeat" autocomplete="off" spellcheck="false" required></label>' : ''}
+                <div class="error" role="alert"></div>
+                <div class="buttons"><button type="button" data-cancel>取消</button><button type="submit" class="primary">${mode === 'setup' ? '设置' : '确认'}</button></div>
+            </form>`;
+            document.body.appendChild(dialog);
+            const unplace = centerDialog(dialog);
+            const form = shadow.querySelector('form'), first = shadow.querySelector('[name=pass]');
+            const second = shadow.querySelector('[name=repeat]'), error = shadow.querySelector('.error'), submit = shadow.querySelector('[type=submit]'), cancel = shadow.querySelector('[data-cancel]');
+            let finished = false;
+            const finish = (fn, value) => { if (finished) { return; } finished = true; unplace(); dialog.close(); dialog.remove(); fn(value); };
+            cancel.onclick = () => finish(reject, new Error('auth-cancel'));
+            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(reject, new Error('auth-cancel')); });
+            form.onsubmit = async event => {
+                event.preventDefault();
+                if (finished || submit.disabled) { return; }
+                const pass = first.value, repeated = second?.value;
+                if (mode === 'setup') {
+                    if (pass.length < 10) { error.textContent = '审批密钥至少需要 10 个字符。'; first.focus(); return; }
+                    if (pass !== repeated) { error.textContent = '两次输入的审批密钥不一致。'; second.focus(); return; }
+                }
+                submit.disabled = true;
+                let ok = true;
+                try { ok = mode === 'setup' ? true : await verify(pass); }
+                catch { ok = false; }
+                submit.disabled = false;
+                if (ok) { finish(resolve, pass); }
+                else { error.textContent = '审批密钥不正确，请重试。'; first.value = ''; first.focus(); }
+            };
+            dialog.showModal();
+            first.focus();
+        });
+    }
+    async function setFallback(state, passphrase) {
+        const salt = random(16);
+        state.fallback = { salt: toB64(salt), verifier: toB64(await derive(passphrase, salt)), iterations: 600000, createdAt: Date.now() };
+        return store(state);
+    }
+    async function verifyFallback(state, passphrase) {
+        if (!state.fallback?.salt || !state.fallback?.verifier) { return false; }
+        const expected = fromB64(state.fallback.verifier), actual = await derive(String(passphrase), fromB64(state.fallback.salt));
+        let same = expected.length === actual.length;
+        for (let i = 0; i < Math.min(expected.length, actual.length); i++) { same = same && expected[i] === actual[i]; }
+        return same;
+    }
+    async function proveExisting(state) {
+        if (state.credential) { return proveHello(state.credential); }
+        if (state.fallback) {
+            await passwordDialog('verify', async pass => verifyFallback(state, pass));
+            return 'key';
+        }
+        fail('auth-setup');
+    }
+    function inspect(row) {
+        const state = load();
+        const grant = state.grants[row.id]?.hash === row.hash ? { ...state.grants[row.id] } : null;
+        return { factor: state.credential ? 'hello' : state.fallback ? 'key' : 'none', grant };
+    }
+    function valid(row) {
+        const state = load(), grant = state.grants[row.id];
+        return grant && grant.hash === row.hash ? grant : null;
+    }
+    function isVerified(row) { return !!valid(row)?.verified; }
+    function crossAllowed(row) { const grant = valid(row); return !!(grant?.verified && grant.crossAccount); }
+    function keyLoginAllowed(row) { const grant = valid(row); return !!(grant?.verified && grant.keyLogin); }
+    // Called when installing or replacing a script. The first call enrolls the
+    // configured factor; later calls ask for one proof for the new source hash.
+    async function authorize(row, { keyLoginRequested = false } = {}) {
+        const state = load(), old = state.grants[row.id];
+        if (old?.hash === row.hash && old.verified) {
+            if (keyLoginRequested && !old.keyLogin && old.keyVerifiedAt) { old.keyLogin = true; store(state); }
+            return { ...old };
+        }
+        let factor = 'none';
+        if (!(state.credential || state.fallback)) {
+            if (await platformAvailable()) {
+                try {
+                    state.credential = await enrollHello();
+                    factor = 'hello';
+                    store(state);
+                } catch (error) {
+                    if (error.message !== 'auth-unavailable') { throw error; }
+                }
+            }
+            if (!state.credential) {
+                const pass = await passwordDialog('setup');
+                await setFallback(state, pass);
+                factor = 'key';
+            }
+        } else {
+            factor = await proveExisting(state);
+        }
+        const now = Date.now();
+        state.grants = state.grants || {};
+        state.grants[row.id] = { hash: row.hash, verified: true, verifiedAt: now, factor, crossAccount: true, keyLogin: !!keyLoginRequested, keyVerifiedAt: keyLoginRequested ? now : 0 };
+        store(state);
+        return { ...state.grants[row.id] };
+    }
+    // One toggle per ordinary script. A verified hash may be switched off and
+    // back on without another prompt; an update invalidates the whole grant.
+    async function setCrossAccount(row, next) {
+        let state = load(), grant = state.grants[row.id];
+        if (grant?.hash !== row.hash || !grant.verified) {
+            if (!next) { return null; }
+            return authorize(row);
+        }
+        if (grant.crossAccount !== !!next) {
+            grant.crossAccount = !!next;
+            store(state);
+        }
+        return { ...grant };
+    }
+    async function setKeyLogin(row, next) {
+        let state = load(), grant = state.grants[row.id];
+        if (!next) {
+            if (grant?.hash === row.hash && grant.keyLogin) { grant.keyLogin = false; store(state); return { ...grant }; }
+            return grant?.hash === row.hash ? { ...grant } : null;
+        }
+        if (grant?.hash !== row.hash || !grant.verified) {
+            return authorize(row, { keyLoginRequested: true });
+        }
+        if (!grant.keyVerifiedAt) {
+            await proveExisting(state);
+            state = load();
+            grant = state.grants[row.id];
+            if (!grant || grant.hash !== row.hash) { return authorize(row, { keyLoginRequested: true }); }
+            grant.keyVerifiedAt = Date.now();
+        }
+        grant.keyLogin = true;
+        store(state);
+        return { ...grant };
+    }
+    function revoke(row) {
+        const state = load();
+        if (state.grants) { delete state.grants[row.id]; store(state); }
+    }
+    // In-panel confirmation instead of the browser's native confirm bubble.
+    function confirmAction({ title, detail = '', confirmLabel, cancelLabel = '取消' }) {
+        return new Promise(resolve => {
+            const dialog = document.createElement('dialog');
+            dialog.setAttribute('aria-label', title);
+            dialog.style.cssText = 'position:fixed;width:max-content;max-width:100vw;max-height:100dvh;padding:0;border:0;border-radius:20px;background:transparent;color-scheme:dark;overflow:visible;';
+            const host = document.createElement('div');
+            const shadow = host.attachShadow({ mode: 'open' });
+            shadow.innerHTML = `<style>
+                :host { color-scheme: dark; }
+                .card { box-sizing: border-box; width: min(340px, 86vw); padding: 20px; border: 1px solid #4b5263; border-radius: 20px;
+                    background: #171a24; color: #f6f7fb; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+                h3 { margin: 0 0 8px; font-size: 17px; } p { margin: 0; color: #c3ccdc; }
+                strong { display: block; margin: 9px 0 2px; color: #fff; font-size: 16px; overflow-wrap: anywhere; }
+                .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+                button { border: 0; border-radius: 12px; padding: 10px 16px; min-height: 42px; font: 600 14px inherit; cursor: pointer; background: #323643; color: #fff; }
+                button.danger { background: #5b2b39; color: #ffd0d5; } button:focus-visible { outline: 3px solid #77b5ff; outline-offset: -3px; }
+            </style><div class="card" role="alertdialog" aria-modal="true">
+                <h3></h3>${detail ? '<strong></strong>' : ''}<p></p>
+                <div class="buttons"><button type="button" data-cancel></button><button type="button" class="danger" data-confirm></button></div>
+            </div>`;
+            dialog.appendChild(host);
+            const unplace = centerDialog(dialog);
+            shadow.querySelector('h3').textContent = title;
+            if (detail) { shadow.querySelector('strong').textContent = detail; }
+            shadow.querySelector('p').textContent = '卸载后如需再次使用，请重新安装并完成审批。';
+            const cancel = shadow.querySelector('[data-cancel]'), confirm = shadow.querySelector('[data-confirm]');
+            cancel.textContent = cancelLabel;
+            confirm.textContent = confirmLabel;
+            let finished = false;
+            const finish = value => {
+                if (finished) { return; }
+                finished = true;
+                unplace(); dialog.close(); dialog.remove(); resolve(value);
+            };
+            cancel.onclick = () => finish(false);
+            confirm.onclick = () => finish(true);
+            dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+            document.body.appendChild(dialog);
+            dialog.showModal();
+            cancel.focus({ preventScroll: true });
+        });
+    }
+    function explain(error) {
+        return ({
+            'auth-cancel': '已取消验证，本次更改未生效。',
+            'auth-hello': '无法完成 Windows Hello 验证。请确认系统已设置 PIN、指纹或面容后重试。',
+            'auth-webauthn': 'Windows Hello 验证未通过，本次更改未生效。',
+            'auth-crypto': 'Windows Hello 签名校验失败，本次更改未生效。',
+            'auth-unavailable': '当前浏览器的平台验证器不可用，无法完成 Windows Hello 验证。',
+            'auth-setup': '尚未设置审批方式，请重新安装或验证脚本。'
+        })[error?.message] || '验证失败，本次更改未生效。';
+    }
+    return { load, inspect, valid, isVerified, crossAllowed, keyLoginAllowed, authorize, setCrossAccount, setKeyLogin, revoke, explain, platformAvailable, confirmAction,
+        get enabled() { return !!(load().credential || load().fallback); } };
+})();
+
 // Only explicitly enabled, reviewed snapshots run. No network lookup at page startup.
 const GTScriptRuntime = (() => {
     const site = GTScriptSite;
@@ -7714,12 +8079,23 @@ const GTScriptRuntime = (() => {
         return enabled;
     }
     const baseline = approvals();
+    // One-time migration from the retired pinned built-in checklist. Only its
+    // manager installation slot/approval is removed; the checklist's own keys
+    // and progress live in a separate IndexedDB and stay untouched.
+    async function cleanupLegacy() {
+        const legacyId = 'gtp:account-checklist';
+        try { localStorage.removeItem('GTM_account_checklist_v1' + site.suffix); } catch { /* ignore */ }
+        try {
+            const legacy = await GTScriptStore.get(legacyId);
+            if (legacy) { await GTScriptStore.remove(legacyId, legacy.hash); }
+        } catch { /* A locked or unavailable store can be cleaned on a later visit. */ }
+    }
     const signature = map => JSON.stringify([...map].sort(([a], [b]) => a.localeCompare(b)));
     async function digest(value) {
         const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
         return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
     }
-    function identity(meta) { return digest(JSON.stringify([User, meta.namespace, meta.name])); }
+    function identity(meta, owner = User) { return digest(JSON.stringify([owner, meta.namespace, meta.name])); }
     function belongsHere(row) {
         return row.site === site.scope || (row.site === undefined && site.base === '/');
     }
@@ -7730,24 +8106,23 @@ const GTScriptRuntime = (() => {
             await digest(row.source) !== row.hash) { return null; }
         const meta = parse(row.source, row.filename);
         if (meta.unsupported.length) { return null; }
-        return row.owner === User && await identity(meta) === row.id ? meta : null;
+        return typeof row.owner === 'string' && await identity(meta, row.owner) === row.id ? meta : null;
     }
 
     async function save(row, expectedHash, remove = false) {
         const enable = !remove && row.enabled;
-        if (enable && (!signedIn || !await verified(row))) {
-            throw new Error('unverified');
-        }
+        if (enable && (!signedIn || !await verified(row) || !GTAuthGuard.isVerified(row))) { throw new Error('unverified'); }
         if (remove) { await GTScriptStore.remove(row.id, expectedHash); }
         else { await GTScriptStore.put(row, expectedHash); }
         // A second copy of the approved digest prevents an edited or stale database entry
         // from becoming executable merely because the scripts database contains it.
+        if (remove) { GTAuthGuard.revoke(row); }
         const enabled = approvals();
         if (enable) { enabled.set(row.id, row.hash); }
         else { enabled.delete(row.id); }
         if (enabled.size) { localStorage.setItem(key, JSON.stringify([...enabled])); }
         else { localStorage.removeItem(key); }
-        scriptsNeedReload = signature(enabled) !== signature(baseline);
+        scriptsNeedReload = signature(approvals()) !== signature(baseline);
         updateReloadNotice();
         if (!settingsPanel) { applyOnSettingsClose(); }
     }
@@ -7773,28 +8148,59 @@ const GTScriptRuntime = (() => {
     }
 
     async function start() {
-        if (!baseline.size || safeMode || window.top !== window) { return; }
+        if (safeMode || window.top !== window) { return; }
         const path = site.page;
         const game = signedIn && /^\/fyg_[\w-]+\.php$/.test(path) &&
             !/^\/fyg_(login|llpw|byebye|reg|register|logout)\.php$/.test(path);
-        if (!game) { return; }
-        const ids = [...baseline.keys()];
-        let records;
-        try { records = await GTScriptStore.getEnabled(ids); }
-        catch { ids.forEach(id => failed.add(id)); return; }
-        for (const [index, id] of ids.entries()) {
+        const keyLogin = (path === '/fyg_llpw.php' && signedIn) ||
+            (['/', '/index.php', '/fyg_llpw.php'].includes(path) && document.querySelector('input#xemi'));
+        if (!game && !keyLogin) { return; }
+        const tried = new Set();
+        async function launch(row, allowed) {
+            if (!row || tried.has(row.id)) { return; }
+            tried.add(row.id);
             try {
-                const hash = baseline.get(id), row = records[index];
-                if (!row?.enabled || row.id !== id || row.hash !== hash) { failed.add(id); continue; }
+                if (!allowed || !row.enabled) { return; }
                 const meta = await verified(row);
-                if (!meta) { failed.add(id); continue; }
-                if (!GTScriptSource.matches(meta, location.href)) { continue; }
-                if (approvals().get(id) === hash) { await execute(row.source); }
-            } catch { failed.add(id); }
+                if (!meta) { failed.add(row.id); return; }
+                if (!GTScriptSource.matches(meta, location.href)) { return; }
+                await execute(row.source);
+            } catch { failed.add(row.id); }
+        }
+        await cleanupLegacy();
+        let rows = null;
+        try { rows = await GTScriptStore.list(); } catch { rows = null; }
+        if (game) {
+            // Ordinary scripts run on the installing account while enabled, and
+            // on every signed-in account of this site when their verified
+            // cross-account switch is on (the default for new approvals).
+            if (rows) {
+                for (const row of rows) {
+                    if (!belongsHere(row)) { continue; }
+                    const own = row.owner === User && baseline.get(row.id) === row.hash;
+                    await launch(row, own || GTAuthGuard.crossAllowed(row));
+                }
+            } else {
+                try {
+                    const ids = [...baseline.keys()];
+                    for (const row of await GTScriptStore.getEnabled(ids)) {
+                        await launch(row, baseline.get(row?.id) === row?.hash);
+                    }
+                } catch { /* Storage failure is handled by the script list. */ }
+            }
+        }
+        if (keyLogin && rows) {
+            // Only scripts with an explicit verified key-login grant may be
+            // injected on the key login page; @match alone never runs here.
+            for (const row of rows) {
+                if (!belongsHere(row)) { continue; }
+                await launch(row, GTAuthGuard.keyLoginAllowed(row));
+            }
         }
     }
-    return { start, save, digest, identity, approvals, failed, maxBytes, safeMode,
-        signedIn, verified, parse, belongsHere };
+    return { start, save, cleanupLegacy, digest, identity, approvals, failed, maxBytes, safeMode,
+        signedIn, verified, parse, belongsHere, guard: GTAuthGuard,
+        changed() { scriptsNeedReload = true; updateReloadNotice(); if (!settingsPanel) { applyOnSettingsClose(); } } };
 })();
 
 // One settings session at a time. Leaving the app drops pending code and cancels downloads.
@@ -7804,7 +8210,7 @@ function mountScriptApp(panel) {
     const root = scroller.querySelector('.gtp-list');
     const find = selector => root.querySelector(selector);
     const text = settingsText;
-    let reading, detail = false, disposed = false, saving = false, generation = 0;
+    let reading, detail = false, disposed = false, saving = false, authenticating = false, generation = 0;
     const status = '<div class="gtp-scriptStatus" role="status" hidden></div>';
 
     function message(label, link) {
@@ -7840,8 +8246,9 @@ function mountScriptApp(panel) {
             if (!disposed) { listPage(row.id); }
         } catch (error) {
             if (!disposed) {
-                message(error.message === 'conflict' ? menu.ScriptConflict :
-                    error.message === 'unverified' ? menu.ScriptFailed : menu.ScriptStorage);
+                message(error.message?.startsWith('auth-') ? runtime.guard.explain(error) :
+                    error.message === 'conflict' ? menu.ScriptConflict :
+                        error.message === 'unverified' ? menu.ScriptFailed : menu.ScriptStorage);
             }
         } finally { saving = false; }
     }
@@ -7851,6 +8258,10 @@ function mountScriptApp(panel) {
         const blocked = meta.unsupported.length > 0;
         const same = old?.hash === row.hash && old.source === row.source;
         const install = !installed && !blocked && !same;
+        const guardInfo = installed ? runtime.guard.inspect(row) : null;
+        const crossOn = !!guardInfo?.grant?.crossAccount;
+        const keyOn = !!guardInfo?.grant?.keyLogin;
+        const factorName = guardInfo?.factor === 'hello' ? 'Windows Hello' : guardInfo?.factor === 'key' ? '本地审批密钥' : '尚未设置';
         const label = old ? menu.ScriptReplace : menu.ScriptInstall;
         const version = [old?.version, row.version].filter((v, i, a) => v && a.indexOf(v) === i).join(' → ');
         root.innerHTML = `<section class="gtp-scriptCard">
@@ -7867,6 +8278,18 @@ function mountScriptApp(panel) {
             </dl>
             <details><summary>${menu.ScriptCode}</summary><pre tabindex="0" dir="ltr"></pre></details>
             ${install ? `<p class="gtp-scriptWarning">${menu.ScriptTrust}</p>` : ''}
+            ${install ? `<p class="gtp-scriptWarning">安装前需要用 <strong>${runtime.guard.inspect(row).factor === 'key' ? '本地审批密钥' : runtime.guard.inspect(row).factor === 'hello' ? 'Windows Hello' : 'Windows Hello（不可用时设置本地审批密钥）'}</strong>确认是本人操作。审批通过后，此脚本默认开启「跨账号运行」，可在脚本详情中关闭。</p>` : ''}
+            ${install && meta.keyLoginRequest ? `<p class="gtp-scriptWarning">此脚本声明需要进入<b>密钥登录页</b>：脚本能读取并填写游戏登录密钥。授权只对当前版本有效，脚本更新后需要重新验证。</p>` : ''}
+            ${guardInfo ? `<div class="gtp-scriptPermissions" style="margin-top:14px">
+                <h4 style="margin:0 0 4px;font-size:15px">运行权限</h4>
+                <label class="gtp-row gtp-scriptPermission" for="gtp-guardCross"><span class="gtp-copy"><strong>跨账号运行</strong>
+                    <small>默认开启。关闭后只允许安装该脚本的账号运行；脚本更新后需要重新验证，恢复默认开启。</small></span>
+                    <input class="gtp-switch" type="checkbox" role="switch" id="gtp-guardCross" autocomplete="off" ${crossOn ? 'checked' : ''}></label>
+                <label class="gtp-row gtp-scriptPermission" for="gtp-guardKey"><span class="gtp-copy"><strong>在密钥登录页运行${meta.keyLoginRequest ? '（脚本声明需要）' : ''}</strong>
+                    <small>高风险：可读取并填写登录密钥。首次开启会要求 Windows Hello；此机没有平台验证器时要求本地审批密钥。授权针对当前脚本版本，可随时关闭。</small></span>
+                    <input class="gtp-switch" type="checkbox" role="switch" id="gtp-guardKey" autocomplete="off" ${keyOn ? 'checked' : ''}></label>
+                <small class="gtp-meta">当前审批方式：${factorName}。验证通过后，此脚本版本更新前再次开关无需重复验证。</small>
+            </div>` : ''}
             ${status}
             <div class="gtp-scriptButtons">
                 <button type="button" id="gtp-scriptCancel">${installed ? menu.Back : menu.ScriptCancel}</button>
@@ -7882,11 +8305,45 @@ function mountScriptApp(panel) {
         find('#gtp-scriptCancel').onclick = () => listPage(row.id);
         const action = find(installed ? '#gtp-scriptRemove' : '#gtp-scriptInstall');
         if (action) {
-            action.onclick = event => {
-                if (!event.isTrusted || saving) { return; }
-                if (installed && !window.confirm(menu.ScriptDelete + '\n' + row.name)) { return; }
+            action.onclick = async event => {
+                if (!event.isTrusted || saving || authenticating) { return; }
+                if (installed && !await runtime.guard.confirmAction({ title: menu.ScriptDelete, detail: row.name, confirmLabel: menu.ScriptRemove, cancelLabel: menu.ScriptCancel })) { return; }
+                if (!installed) {
+                    authenticating = true;
+                    action.disabled = true;
+                    try { await runtime.guard.authorize(row, { keyLoginRequested: !!meta.keyLoginRequest }); }
+                    catch (error) {
+                        console.error('GTM guard install:', error);
+                        message(error.message?.startsWith('auth-') ? runtime.guard.explain(error) : menu.ScriptStorage);
+                        return;
+                    } finally {
+                        authenticating = false;
+                        if (action.isConnected) { action.disabled = false; }
+                    }
+                }
                 change(row, installed ? row.hash : old?.hash ?? null, installed);
             };
+        }
+        if (guardInfo) {
+            const bindGuardSwitch = (selector, run) => {
+                const control = find(selector);
+                if (!control) { return; }
+                control.onclick = async event => {
+                    event.preventDefault();
+                    if (!event.isTrusted || saving || authenticating) { return; }
+                    authenticating = true;
+                    try {
+                        await run(control.checked);
+                        runtime.changed();
+                        if (!disposed) { details(row, meta, { installed: true }); }
+                    } catch (error) {
+                        console.error('GTM guard switch:', error);
+                        message(error.message?.startsWith('auth-') ? runtime.guard.explain(error) : menu.ScriptStorage);
+                    } finally { authenticating = false; }
+                };
+            };
+            bindGuardSwitch('#gtp-guardCross', next => runtime.guard.setCrossAccount(row, next));
+            bindGuardSwitch('#gtp-guardKey', next => runtime.guard.setKeyLogin(row, next));
         }
         panel.focus({ preventScroll: true });
     }
@@ -7926,12 +8383,12 @@ function mountScriptApp(panel) {
             error = menu.ScriptInvalid;
             if (file && !/\.js$/i.test(file.name)) { throw new Error('file'); }
             if (input.file.size > runtime.maxBytes) { throw new Error('size'); }
-            const source = new TextDecoder('utf-8', { fatal: true }).decode(await input.file.arrayBuffer());
-            const meta = runtime.parse(source, input.name);
+            const decoded = new TextDecoder('utf-8', { fatal: true }).decode(await input.file.arrayBuffer());
+            const meta = runtime.parse(decoded, input.name);
             error = menu.ScriptStorage;
             const id = await runtime.identity(meta);
-            const hash = await runtime.digest(source);
-            const row = { id, site: meta.scope, owner: User, source, hash, name: meta.name, version: meta.version,
+            const hash = await runtime.digest(decoded);
+            const row = { id, site: meta.scope, owner: User, source: decoded, hash, name: meta.name, version: meta.version,
                 namespace: meta.namespace, enabled: true, origin: input.origin, filename: input.name };
             const old = await GTScriptStore.get(id);
             if (current === generation) { details(row, meta, { old, link }); }
@@ -7942,8 +8399,8 @@ function mountScriptApp(panel) {
 
     async function renderList(container, focusId) {
         try {
-            const rows = (await GTScriptStore.list()).filter(row => runtime.belongsHere(row) &&
-                runtime.signedIn && row.owner === User);
+            await runtime.cleanupLegacy();
+            const rows = (await GTScriptStore.list()).filter(row => runtime.belongsHere(row) && runtime.signedIn);
             if (!root.contains(container)) { return; }
             const approved = runtime.approvals();
             container.replaceChildren();
@@ -7951,12 +8408,14 @@ function mountScriptApp(panel) {
                 container.innerHTML = `<div class="gtp-row gtp-meta">${menu.ScriptEmpty}</div>`;
             }
             for (const row of rows) {
-                const on = row.enabled && approved.get(row.id) === row.hash;
+                if (!root.contains(container)) { return; }
+                const grant = runtime.guard.inspect(row).grant;
+                const on = row.enabled && (approved.get(row.id) === row.hash || !!grant?.crossAccount);
                 const line = document.createElement('div');
                 line.className = 'gtp-row';
                 line.dataset.gtpScriptId = row.id;
                 const state = runtime.failed.has(row.id) ? menu.ScriptFailed : on ? menu.ScriptOn : menu.ScriptOff;
-                const labels = [row.version, state];
+                const labels = [row.version, grant?.crossAccount && '跨账号', grant?.keyLogin && '密钥登录页', state];
                 line.innerHTML = `<button type="button" class="gtp-copy gtp-scriptDetails">
                     <span><strong>${text(row.name)}</strong><small>${text(labels.filter(Boolean).join(' · '))}</small></span>
                     ${settingGlyph('next')}</button>
@@ -7964,16 +8423,30 @@ function mountScriptApp(panel) {
                         aria-label="${text(row.name)}"><i class="gtp-switch"></i></button>`;
                 const info = line.querySelector('.gtp-scriptDetails');
                 info.onclick = () => {
-                    if (saving) { return; }
+                    if (saving || authenticating) { return; }
                     let meta;
                     try { meta = runtime.parse(row.source, row.filename); }
                     catch { /* A broken entry can still be removed. */ }
                     details(row, meta || { includes: [], excludes: [], unsupported: [menu.ScriptInvalid] }, { installed: true });
                 };
                 const toggle = line.querySelector('.gtp-scriptToggle');
-                toggle.onclick = event => {
-                    if (!event.isTrusted || saving) { return; }
-                    change({ ...row, enabled: !on }, row.hash);
+                toggle.disabled = !on && !runtime.signedIn;
+                toggle.onclick = async event => {
+                    if (!event.isTrusted || saving || authenticating) { return; }
+                    const next = { ...row, enabled: !on };
+                    if (!on && !runtime.guard.isVerified(row)) {
+                        authenticating = true;
+                        toggle.disabled = true;
+                        try { await runtime.guard.authorize(row); }
+                        catch (error) {
+                            message(error.message?.startsWith('auth-') ? runtime.guard.explain(error) : menu.ScriptStorage);
+                            return;
+                        } finally {
+                            authenticating = false;
+                            if (toggle.isConnected) { toggle.disabled = false; }
+                        }
+                    }
+                    change(next, row.hash);
                 };
                 container.appendChild(line);
                 if (row.id === focusId) { info.focus({ preventScroll: true }); }
